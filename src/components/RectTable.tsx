@@ -37,7 +37,13 @@ export function RectTable({
   let leftCount = 0;
   let rightCount = 0;
 
-  if (seats <= 4) {
+  if (seats === 2) {
+    // Sweetheart table for Bride & Groom: 2 chairs side by side on top/front
+    topCount = 2;
+    bottomCount = 0;
+    leftCount = 0;
+    rightCount = 0;
+  } else if (seats <= 4) {
     topCount = Math.floor(seats / 2);
     bottomCount = seats - topCount;
   } else {
@@ -48,8 +54,8 @@ export function RectTable({
     bottomCount = Math.floor(sideSeats / 2);
   }
 
-  const tableWidth = Math.max(160, Math.max(topCount, bottomCount) * 66 + 45);
-  const tableHeight = 95;
+  const tableWidth = Math.max(140, Math.max(topCount, bottomCount) * 66 + 45);
+  const tableHeight = seats === 2 ? 75 : 95;
   const chairOffset = 36;
 
   const chairs = [];

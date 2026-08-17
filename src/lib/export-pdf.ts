@@ -106,11 +106,12 @@ export async function exportToPDF(
         tableGroup.setAttribute('transform', `translate(${tx}, ${ty})`);
 
         const chairRadius = 25;
-        const baseRadius = Math.max(72, 62 + table.seats * 3.8);
-        const chairDistance = baseRadius + 35;
         const tableGuests = guests.filter((g) => g.tableId === table.id);
 
         if (table.type === 'ROUND') {
+          const baseRadius = Math.max(72, 62 + table.seats * 3.8);
+          const chairDistance = baseRadius + 35;
+
           // Table base circle
           const circle = document.createElementNS(svgNamespace, 'circle');
           circle.setAttribute('r', `${baseRadius}`);
@@ -142,7 +143,7 @@ export async function exportToPDF(
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);
 
-          // Chairs
+          // Chairs for Round Table
           for (let i = 0; i < table.seats; i++) {
             const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
             const cx = chairDistance * Math.cos(angle);
@@ -215,10 +216,28 @@ export async function exportToPDF(
             }
           }
         } else {
-          // Rectangular table
-          const topCount = Math.ceil((table.seats - 2) / 2);
-          const tw = Math.max(160, Math.max(topCount, 2) * 66 + 45);
-          const th = 95;
+          // Rectangular table geometry
+          let topCount = 0;
+          let bottomCount = 0;
+          let leftCount = 0;
+          let rightCount = 0;
+
+          if (table.seats === 2) {
+            topCount = 2;
+          } else if (table.seats <= 4) {
+            topCount = Math.floor(table.seats / 2);
+            bottomCount = table.seats - topCount;
+          } else {
+            leftCount = 1;
+            rightCount = 1;
+            const sideSeats = table.seats - 2;
+            topCount = Math.ceil(sideSeats / 2);
+            bottomCount = Math.floor(sideSeats / 2);
+          }
+
+          const tw = Math.max(140, Math.max(topCount, bottomCount) * 66 + 45);
+          const th = table.seats === 2 ? 75 : 95;
+          const chairOffset = 36;
 
           const rect = document.createElementNS(svgNamespace, 'rect');
           rect.setAttribute('x', `${-tw / 2}`);
@@ -252,6 +271,115 @@ export async function exportToPDF(
           subtext.setAttribute('font-family', 'sans-serif');
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);
+
+          // Calculate rectangular chairs
+          const rectChairs: Array<{ index: number; x: number; y: number }> = [];
+          let seatIdx = 0;
+
+          // Top chairs
+          for (let i = 0; i < topCount; i++) {
+            const spacing = tw / (topCount + 1);
+            rectChairs.push({
+              index: seatIdx++,
+              x: -tw / 2 + spacing * (i + 1),
+              y: -th / 2 - chairOffset,
+            });
+          }
+          // Right chair
+          if (rightCount > 0) {
+            rectChairs.push({
+              index: seatIdx++,
+              x: tw / 2 + chairOffset,
+              y: 0,
+            });
+          }
+          // Bottom chairs
+          for (let i = 0; i < bottomCount; i++) {
+            const spacing = tw / (bottomCount + 1);
+            rectChairs.push({
+              index: seatIdx++,
+              x: tw / 2 - spacing * (i + 1),
+              y: th / 2 + chairOffset,
+            });
+          }
+          // Left chair
+          if (leftCount > 0) {
+            rectChairs.push({
+              index: seatIdx++,
+              x: -tw / 2 - chairOffset,
+              y: 0,
+            });
+          }
+
+          // Render rectangular chairs
+          rectChairs.forEach((chair) => {
+            const guestAtSeat = tableGuests.find((g) => g.seatIndex === chair.index);
+
+            const chairCircle = document.createElementNS(svgNamespace, 'circle');
+            chairCircle.setAttribute('cx', `${chair.x}`);
+            chairCircle.setAttribute('cy', `${chair.y}`);
+            chairCircle.setAttribute('r', `${chairRadius}`);
+            chairCircle.setAttribute('fill', guestAtSeat ? '#FFFFFF' : '#F8FAFC');
+            chairCircle.setAttribute(
+              'stroke',
+              guestAtSeat ? guestAtSeat.group?.color || '#3B82F6' : '#CBD5E1'
+            );
+            chairCircle.setAttribute('stroke-width', guestAtSeat ? '3' : '2');
+            tableGroup.appendChild(chairCircle);
+
+            if (guestAtSeat) {
+              const lines = formatGuestNameLines(guestAtSeat.name);
+              if (lines.line2) {
+                const t1 = document.createElementNS(svgNamespace, 'text');
+                t1.setAttribute('x', `${chair.x}`);
+                t1.setAttribute('y', `${chair.y - 6}`);
+                t1.setAttribute('text-anchor', 'middle');
+                t1.setAttribute('dominant-baseline', 'central');
+                t1.setAttribute('font-size', '10.5');
+                t1.setAttribute('font-weight', '900');
+                t1.setAttribute('fill', '#0F172A');
+                t1.setAttribute('font-family', 'sans-serif');
+                t1.textContent = lines.line1.toUpperCase();
+                tableGroup.appendChild(t1);
+
+                const t2 = document.createElementNS(svgNamespace, 'text');
+                t2.setAttribute('x', `${chair.x}`);
+                t2.setAttribute('y', `${chair.y + 6}`);
+                t2.setAttribute('text-anchor', 'middle');
+                t2.setAttribute('dominant-baseline', 'central');
+                t2.setAttribute('font-size', '10');
+                t2.setAttribute('font-weight', '700');
+                t2.setAttribute('fill', '#334155');
+                t2.setAttribute('font-family', 'sans-serif');
+                t2.textContent = lines.line2.toUpperCase();
+                tableGroup.appendChild(t2);
+              } else {
+                const t1 = document.createElementNS(svgNamespace, 'text');
+                t1.setAttribute('x', `${chair.x}`);
+                t1.setAttribute('y', `${chair.y}`);
+                t1.setAttribute('text-anchor', 'middle');
+                t1.setAttribute('dominant-baseline', 'central');
+                t1.setAttribute('font-size', '11.5');
+                t1.setAttribute('font-weight', '900');
+                t1.setAttribute('fill', '#0F172A');
+                t1.setAttribute('font-family', 'sans-serif');
+                t1.textContent = lines.line1.toUpperCase();
+                tableGroup.appendChild(t1);
+              }
+            } else {
+              const chairText = document.createElementNS(svgNamespace, 'text');
+              chairText.setAttribute('x', `${chair.x}`);
+              chairText.setAttribute('y', `${chair.y}`);
+              chairText.setAttribute('text-anchor', 'middle');
+              chairText.setAttribute('dominant-baseline', 'central');
+              chairText.setAttribute('font-size', '12');
+              chairText.setAttribute('font-weight', 'bold');
+              chairText.setAttribute('fill', '#94A3B8');
+              chairText.setAttribute('font-family', 'sans-serif');
+              chairText.textContent = `${chair.index + 1}`;
+              tableGroup.appendChild(chairText);
+            }
+          });
         }
 
         mainSvg.appendChild(tableGroup);
@@ -261,7 +389,7 @@ export async function exportToPDF(
       document.body.appendChild(exportContainer);
 
       try {
-        // Ultra-High-Definition capture at 3.5x scale (equivalent to ~300+ DPI print quality)
+        // Ultra-High-Definition capture at 3.5x scale
         const canvasCapture = await html2canvas(exportContainer, {
           scale: 3.5,
           useCORS: true,
@@ -270,7 +398,6 @@ export async function exportToPDF(
           imageTimeout: 0,
         });
 
-        // Use lossless PNG for crystal-clear vector sharpness
         const imgData = canvasCapture.toDataURL('image/png');
 
         const maxImgWidth = pageWidth - margin * 2;

@@ -20,7 +20,8 @@ export function TableControls({
   const [isEditingName, setIsEditingName] = useState(false);
   const [tempName, setTempName] = useState(table.name);
 
-  const seatOptions = [4, 6, 8, 10, 12];
+  // Added 2 seats option (ideal for Sweetheart / Bride & Groom table)
+  const seatOptions = [2, 4, 6, 8, 10, 12];
 
   const handleSaveName = () => {
     if (tempName.trim()) {
@@ -69,7 +70,7 @@ export function TableControls({
 
       <div className="h-4 w-px bg-slate-200" />
 
-      {/* Seats count dropdown / buttons */}
+      {/* Seats count dropdown */}
       <div className="flex items-center gap-1 px-1">
         <Users className="w-3.5 h-3.5 text-slate-500" />
         <select
@@ -80,7 +81,7 @@ export function TableControls({
         >
           {seatOptions.map((num) => (
             <option key={num} value={num}>
-              {num} sillas
+              {num === 2 ? '2 sillas (Novios)' : `${num} sillas`}
             </option>
           ))}
         </select>
