@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Group {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String   @default("#3B82F6")
+  guests    Guest[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Table {
+  id        String    @id @default(cuid())
+  name      String    @default("Mesa")
+  type      TableType @default(ROUND)
+  seats     Int       @default(10)
+  x         Float     @default(400)
+  y         Float     @default(300)
+  rotation  Float     @default(0)
+  guests    Guest[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Guest {
+  id        String   @id @default(cuid())
+  name      String
+  order     Int      @default(0) // Preserves exact original paste order
+  tableId   String?
+  table     Table?   @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  seatIndex Int?     // 0-based seat position on the table
+  groupId   String?
+  group     Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId])
+  @@index([groupId])
+  @@index([order])
+}
+
+enum TableType {
+  ROUND
+  RECTANGULAR
+}
