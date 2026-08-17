@@ -15,29 +15,23 @@ interface ChairProps {
   radius?: number;
 }
 
-// Helper to format names into 1 or 2 lines for clear display
+// Helper to format names into 1 or 2 lines without truncating long surnames
 function formatGuestNameLines(name: string): { line1: string; line2?: string } {
   const clean = name.trim();
   const words = clean.split(/\s+/).filter(Boolean);
 
   if (words.length === 0) return { line1: '' };
   if (words.length === 1) {
-    const w = words[0];
-    return { line1: w.length > 10 ? `${w.slice(0, 9)}.` : w };
+    return { line1: words[0] };
   }
   if (words.length === 2) {
-    const w1 = words[0].length > 9 ? `${words[0].slice(0, 8)}.` : words[0];
-    const w2 = words[1].length > 9 ? `${words[1].slice(0, 8)}.` : words[1];
-    return { line1: w1, line2: w2 };
+    return { line1: words[0], line2: words[1] };
   }
 
   // 3 or more words: e.g. "JOSE LUIS PEREZ" or "MARIA DE LOS ANGELES"
   const mid = Math.ceil(words.length / 2);
-  let l1 = words.slice(0, mid).join(' ');
-  let l2 = words.slice(mid).join(' ');
-
-  if (l1.length > 10) l1 = `${l1.slice(0, 9)}.`;
-  if (l2.length > 10) l2 = `${l2.slice(0, 9)}.`;
+  const l1 = words.slice(0, mid).join(' ');
+  const l2 = words.slice(mid).join(' ');
 
   return { line1: l1, line2: l2 };
 }
@@ -50,7 +44,7 @@ export function Chair({
   onDropGuest,
   x,
   y,
-  radius = 22,
+  radius = 25,
 }: ChairProps) {
   const [isHtmlDragOver, setIsHtmlDragOver] = useState(false);
 
@@ -123,7 +117,7 @@ export function Chair({
             ? groupColor
             : '#CBD5E1'
         }
-        strokeWidth={isOccupied || activeHover ? 2.5 : 1.5}
+        strokeWidth={isOccupied || activeHover ? 2.8 : 1.8}
         className="transition-colors duration-150 shadow-xs"
       />
 
@@ -132,7 +126,7 @@ export function Chair({
         <text
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-[11px] font-bold fill-slate-400 pointer-events-none"
+          className="text-[12px] font-bold fill-slate-400 pointer-events-none"
         >
           {seatIndex + 1}
         </text>
@@ -145,24 +139,24 @@ export function Chair({
             fillOpacity={0.12}
           />
 
-          {/* Render 1 or 2 lines for the Guest Name */}
+          {/* Render 1 or 2 lines for the Guest Name with increased typography */}
           {nameLines?.line2 ? (
             <>
               {/* Line 1: First Name */}
               <text
-                y="-5"
+                y="-5.5"
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="text-[8px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
+                className="text-[10px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
               >
                 {nameLines.line1}
               </text>
               {/* Line 2: Last Name */}
               <text
-                y="5"
+                y="5.5"
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="text-[7.5px] font-bold fill-slate-700 pointer-events-none uppercase tracking-tight"
+                className="text-[9.5px] font-bold fill-slate-800 pointer-events-none uppercase tracking-tight"
               >
                 {nameLines.line2}
               </text>
@@ -172,7 +166,7 @@ export function Chair({
               y="0"
               textAnchor="middle"
               dominantBaseline="central"
-              className="text-[9px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
+              className="text-[11px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
             >
               {nameLines?.line1}
             </text>

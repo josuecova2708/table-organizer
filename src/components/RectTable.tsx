@@ -30,7 +30,7 @@ export function RectTable({
 }: RectTableProps) {
   const seats = table.seats;
   const tableGuests = guests.filter((g) => g.tableId === table.id);
-  const chairRadius = 22;
+  const chairRadius = 25;
 
   let topCount = 0;
   let bottomCount = 0;
@@ -48,9 +48,9 @@ export function RectTable({
     bottomCount = Math.floor(sideSeats / 2);
   }
 
-  const tableWidth = Math.max(140, Math.max(topCount, bottomCount) * 58 + 40);
-  const tableHeight = 85;
-  const chairOffset = 32;
+  const tableWidth = Math.max(160, Math.max(topCount, bottomCount) * 66 + 45);
+  const tableHeight = 95;
+  const chairOffset = 36;
 
   const chairs = [];
   let seatIdx = 0;
@@ -105,8 +105,8 @@ export function RectTable({
     seatIdx++;
   }
 
-  const totalBoundX = tableWidth / 2 + chairOffset + chairRadius + 20;
-  const totalBoundY = tableHeight / 2 + chairOffset + chairRadius + 20;
+  const totalBoundX = tableWidth / 2 + chairOffset + chairRadius + 24;
+  const totalBoundY = tableHeight / 2 + chairOffset + chairRadius + 24;
 
   return (
     <div
@@ -138,15 +138,15 @@ export function RectTable({
       >
         {isSelected && (
           <rect
-            x={-tableWidth / 2 - 6}
-            y={-tableHeight / 2 - 6}
-            width={tableWidth + 12}
-            height={tableHeight + 12}
-            rx={10}
+            x={-tableWidth / 2 - 7}
+            y={-tableHeight / 2 - 7}
+            width={tableWidth + 14}
+            height={tableHeight + 14}
+            rx={12}
             fill="none"
             stroke="#3B82F6"
-            strokeWidth="3"
-            strokeDasharray="4 4"
+            strokeWidth="3.5"
+            strokeDasharray="5 5"
             className="animate-pulse"
           />
         )}
@@ -156,26 +156,26 @@ export function RectTable({
           y={-tableHeight / 2}
           width={tableWidth}
           height={tableHeight}
-          rx={8}
+          rx={10}
           fill="#FFFFFF"
           stroke="#CBD5E1"
-          strokeWidth="2"
+          strokeWidth="2.5"
           className="shadow-md transition-all hover:stroke-blue-400"
         />
 
         <text
-          y="-7"
+          y="-8"
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-sm font-bold fill-slate-800 pointer-events-none select-none tracking-tight"
+          className="text-base font-black fill-slate-800 pointer-events-none select-none tracking-tight"
         >
           {table.name}
         </text>
         <text
-          y="11"
+          y="13"
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-[11px] font-medium fill-slate-400 pointer-events-none select-none"
+          className="text-xs font-semibold fill-slate-400 pointer-events-none select-none"
         >
           {table.seats} seats
         </text>

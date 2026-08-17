@@ -9,21 +9,15 @@ function formatGuestNameLines(name: string): { line1: string; line2?: string } {
 
   if (words.length === 0) return { line1: '' };
   if (words.length === 1) {
-    const w = words[0];
-    return { line1: w.length > 10 ? `${w.slice(0, 9)}.` : w };
+    return { line1: words[0] };
   }
   if (words.length === 2) {
-    const w1 = words[0].length > 9 ? `${words[0].slice(0, 8)}.` : words[0];
-    const w2 = words[1].length > 9 ? `${words[1].slice(0, 8)}.` : words[1];
-    return { line1: w1, line2: w2 };
+    return { line1: words[0], line2: words[1] };
   }
 
   const mid = Math.ceil(words.length / 2);
-  let l1 = words.slice(0, mid).join(' ');
-  let l2 = words.slice(mid).join(' ');
-
-  if (l1.length > 10) l1 = `${l1.slice(0, 9)}.`;
-  if (l2.length > 10) l2 = `${l2.slice(0, 9)}.`;
+  const l1 = words.slice(0, mid).join(' ');
+  const l2 = words.slice(mid).join(' ');
 
   return { line1: l1, line2: l2 };
 }
@@ -68,21 +62,21 @@ export async function exportToPDF(
       let maxY = -Infinity;
 
       tables.forEach((t) => {
-        const radius = Math.max(90, 65 + t.seats * 4);
+        const radius = Math.max(100, 75 + t.seats * 4.5);
         minX = Math.min(minX, t.x - radius);
         maxX = Math.max(maxX, t.x + radius);
         minY = Math.min(minY, t.y - radius);
         maxY = Math.max(maxY, t.y + radius);
       });
 
-      const padding = 70;
+      const padding = 80;
       minX -= padding;
       minY -= padding;
       maxX += padding;
       maxY += padding;
 
-      const planWidth = Math.max(700, maxX - minX);
-      const planHeight = Math.max(450, maxY - minY);
+      const planWidth = Math.max(750, maxX - minX);
+      const planHeight = Math.max(480, maxY - minY);
 
       const exportContainer = document.createElement('div');
       exportContainer.style.position = 'fixed';
@@ -106,9 +100,9 @@ export async function exportToPDF(
         const ty = table.y - minY;
         tableGroup.setAttribute('transform', `translate(${tx}, ${ty})`);
 
-        const chairRadius = 22;
-        const baseRadius = Math.max(65, 55 + table.seats * 3.5);
-        const chairDistance = baseRadius + 30;
+        const chairRadius = 25;
+        const baseRadius = Math.max(72, 62 + table.seats * 3.8);
+        const chairDistance = baseRadius + 35;
         const tableGuests = guests.filter((g) => g.tableId === table.id);
 
         if (table.type === 'ROUND') {
@@ -116,24 +110,24 @@ export async function exportToPDF(
           circle.setAttribute('r', `${baseRadius}`);
           circle.setAttribute('fill', '#FFFFFF');
           circle.setAttribute('stroke', '#94A3B8');
-          circle.setAttribute('stroke-width', '2');
+          circle.setAttribute('stroke-width', '2.5');
           tableGroup.appendChild(circle);
 
           const text = document.createElementNS(svgNamespace, 'text');
-          text.setAttribute('y', '-6');
+          text.setAttribute('y', '-7');
           text.setAttribute('text-anchor', 'middle');
           text.setAttribute('dominant-baseline', 'central');
-          text.setAttribute('font-size', '14');
+          text.setAttribute('font-size', '15');
           text.setAttribute('font-weight', 'bold');
           text.setAttribute('fill', '#1E293B');
           text.textContent = table.name;
           tableGroup.appendChild(text);
 
           const subtext = document.createElementNS(svgNamespace, 'text');
-          subtext.setAttribute('y', '12');
+          subtext.setAttribute('y', '13');
           subtext.setAttribute('text-anchor', 'middle');
           subtext.setAttribute('dominant-baseline', 'central');
-          subtext.setAttribute('font-size', '11');
+          subtext.setAttribute('font-size', '11.5');
           subtext.setAttribute('fill', '#64748B');
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);
@@ -153,7 +147,7 @@ export async function exportToPDF(
               'stroke',
               guestAtSeat ? guestAtSeat.group?.color || '#3B82F6' : '#CBD5E1'
             );
-            chairCircle.setAttribute('stroke-width', guestAtSeat ? '2.5' : '1.5');
+            chairCircle.setAttribute('stroke-width', guestAtSeat ? '2.8' : '1.8');
             tableGroup.appendChild(chairCircle);
 
             if (guestAtSeat) {
@@ -161,10 +155,10 @@ export async function exportToPDF(
               if (lines.line2) {
                 const t1 = document.createElementNS(svgNamespace, 'text');
                 t1.setAttribute('x', `${cx}`);
-                t1.setAttribute('y', `${cy - 5}`);
+                t1.setAttribute('y', `${cy - 5.5}`);
                 t1.setAttribute('text-anchor', 'middle');
                 t1.setAttribute('dominant-baseline', 'central');
-                t1.setAttribute('font-size', '8');
+                t1.setAttribute('font-size', '9.5');
                 t1.setAttribute('font-weight', 'bold');
                 t1.setAttribute('fill', '#0F172A');
                 t1.textContent = lines.line1.toUpperCase();
@@ -172,10 +166,10 @@ export async function exportToPDF(
 
                 const t2 = document.createElementNS(svgNamespace, 'text');
                 t2.setAttribute('x', `${cx}`);
-                t2.setAttribute('y', `${cy + 5}`);
+                t2.setAttribute('y', `${cy + 5.5}`);
                 t2.setAttribute('text-anchor', 'middle');
                 t2.setAttribute('dominant-baseline', 'central');
-                t2.setAttribute('font-size', '7.5');
+                t2.setAttribute('font-size', '9');
                 t2.setAttribute('font-weight', 'bold');
                 t2.setAttribute('fill', '#334155');
                 t2.textContent = lines.line2.toUpperCase();
@@ -186,7 +180,7 @@ export async function exportToPDF(
                 t1.setAttribute('y', `${cy}`);
                 t1.setAttribute('text-anchor', 'middle');
                 t1.setAttribute('dominant-baseline', 'central');
-                t1.setAttribute('font-size', '9');
+                t1.setAttribute('font-size', '10.5');
                 t1.setAttribute('font-weight', 'bold');
                 t1.setAttribute('fill', '#0F172A');
                 t1.textContent = lines.line1.toUpperCase();
@@ -198,7 +192,7 @@ export async function exportToPDF(
               chairText.setAttribute('y', `${cy}`);
               chairText.setAttribute('text-anchor', 'middle');
               chairText.setAttribute('dominant-baseline', 'central');
-              chairText.setAttribute('font-size', '10');
+              chairText.setAttribute('font-size', '11');
               chairText.setAttribute('font-weight', 'bold');
               chairText.setAttribute('fill', '#94A3B8');
               chairText.textContent = `${i + 1}`;
@@ -208,35 +202,35 @@ export async function exportToPDF(
         } else {
           // Rectangular table
           const topCount = Math.ceil((table.seats - 2) / 2);
-          const tw = Math.max(140, Math.max(topCount, 2) * 58 + 40);
-          const th = 85;
+          const tw = Math.max(160, Math.max(topCount, 2) * 66 + 45);
+          const th = 95;
 
           const rect = document.createElementNS(svgNamespace, 'rect');
           rect.setAttribute('x', `${-tw / 2}`);
           rect.setAttribute('y', `${-th / 2}`);
           rect.setAttribute('width', `${tw}`);
           rect.setAttribute('height', `${th}`);
-          rect.setAttribute('rx', '8');
+          rect.setAttribute('rx', '10');
           rect.setAttribute('fill', '#FFFFFF');
           rect.setAttribute('stroke', '#94A3B8');
-          rect.setAttribute('stroke-width', '2');
+          rect.setAttribute('stroke-width', '2.5');
           tableGroup.appendChild(rect);
 
           const text = document.createElementNS(svgNamespace, 'text');
-          text.setAttribute('y', '-6');
+          text.setAttribute('y', '-7');
           text.setAttribute('text-anchor', 'middle');
           text.setAttribute('dominant-baseline', 'central');
-          text.setAttribute('font-size', '14');
+          text.setAttribute('font-size', '15');
           text.setAttribute('font-weight', 'bold');
           text.setAttribute('fill', '#1E293B');
           text.textContent = table.name;
           tableGroup.appendChild(text);
 
           const subtext = document.createElementNS(svgNamespace, 'text');
-          subtext.setAttribute('y', '12');
+          subtext.setAttribute('y', '13');
           subtext.setAttribute('text-anchor', 'middle');
           subtext.setAttribute('dominant-baseline', 'central');
-          subtext.setAttribute('font-size', '11');
+          subtext.setAttribute('font-size', '11.5');
           subtext.setAttribute('fill', '#64748B');
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);

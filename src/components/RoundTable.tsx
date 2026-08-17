@@ -28,10 +28,10 @@ export function RoundTable({
   onClickChair,
   onDropGuest,
 }: RoundTableProps) {
-  // Proportional radius based on number of seats
-  const chairRadius = 22;
-  const baseRadius = Math.max(65, 55 + table.seats * 3.5);
-  const chairDistance = baseRadius + 30;
+  // Proportional radius based on number of seats (+10% increased dimensions)
+  const chairRadius = 25;
+  const baseRadius = Math.max(72, 62 + table.seats * 3.8);
+  const chairDistance = baseRadius + 35;
   const tableGuests = guests.filter((g) => g.tableId === table.id);
 
   const chairs = [];
@@ -49,7 +49,7 @@ export function RoundTable({
     });
   }
 
-  const bound = chairDistance + chairRadius + 20;
+  const bound = chairDistance + chairRadius + 24;
 
   return (
     <div
@@ -82,11 +82,11 @@ export function RoundTable({
         {/* Selection ring */}
         {isSelected && (
           <circle
-            r={baseRadius + 6}
+            r={baseRadius + 7}
             fill="none"
             stroke="#3B82F6"
-            strokeWidth="3"
-            strokeDasharray="4 4"
+            strokeWidth="3.5"
+            strokeDasharray="5 5"
             className="animate-pulse"
           />
         )}
@@ -96,24 +96,24 @@ export function RoundTable({
           r={baseRadius}
           fill="#FFFFFF"
           stroke="#CBD5E1"
-          strokeWidth="2"
+          strokeWidth="2.5"
           className="shadow-md transition-all hover:stroke-blue-400"
         />
 
         {/* Table Name & Seats info */}
         <text
-          y="-7"
+          y="-8"
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-sm font-bold fill-slate-800 pointer-events-none select-none tracking-tight"
+          className="text-base font-black fill-slate-800 pointer-events-none select-none tracking-tight"
         >
           {table.name}
         </text>
         <text
-          y="11"
+          y="13"
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-[11px] font-medium fill-slate-400 pointer-events-none select-none"
+          className="text-xs font-semibold fill-slate-400 pointer-events-none select-none"
         >
           {table.seats} seats
         </text>
