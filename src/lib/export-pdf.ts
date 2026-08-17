@@ -29,30 +29,32 @@ export async function exportToPDF(
   title: string = 'Distribución de Mesas - Boda'
 ) {
   try {
+    // 1. Initialize Landscape A4 PDF: 297mm x 210mm
     const pdf = new jsPDF({
       orientation: 'landscape',
       unit: 'mm',
       format: 'a4',
+      compress: true,
     });
 
     const pageWidth = 297;
     const pageHeight = 210;
     const margin = 12;
 
-    // --- PAGE 1: Visual Floor Plan ---
+    // --- PAGE 1: Ultra-HD Visual Floor Plan ---
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(18);
-    pdf.setTextColor(30, 41, 59);
+    pdf.setFontSize(20);
+    pdf.setTextColor(15, 23, 42);
     pdf.text(title, margin, 16);
 
     pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
+    pdf.setFontSize(10.5);
     pdf.setTextColor(100, 116, 139);
     const seatedCount = guests.filter((g) => g.tableId).length;
     pdf.text(
-      `Total Mesas: ${tables.length}  |  Invitados Sentados: ${seatedCount} de ${guests.length}  |  Fecha: ${new Date().toLocaleDateString()}`,
+      `Total Mesas: ${tables.length}  |  Invitados Sentados: ${seatedCount} de ${guests.length}  |  Fecha: ${new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}`,
       margin,
-      22
+      23
     );
 
     if (tables.length > 0) {
@@ -75,9 +77,10 @@ export async function exportToPDF(
       maxX += padding;
       maxY += padding;
 
-      const planWidth = Math.max(750, maxX - minX);
-      const planHeight = Math.max(480, maxY - minY);
+      const planWidth = Math.max(800, maxX - minX);
+      const planHeight = Math.max(500, maxY - minY);
 
+      // Create an off-screen container with crisp styling
       const exportContainer = document.createElement('div');
       exportContainer.style.position = 'fixed';
       exportContainer.style.left = '-9999px';
@@ -93,6 +96,8 @@ export async function exportToPDF(
       mainSvg.setAttribute('width', `${planWidth}`);
       mainSvg.setAttribute('height', `${planHeight}`);
       mainSvg.setAttribute('viewBox', `0 0 ${planWidth} ${planHeight}`);
+      mainSvg.style.shapeRendering = 'geometricPrecision';
+      mainSvg.style.textRendering = 'geometricPrecision';
 
       tables.forEach((table) => {
         const tableGroup = document.createElementNS(svgNamespace, 'g');
@@ -106,32 +111,38 @@ export async function exportToPDF(
         const tableGuests = guests.filter((g) => g.tableId === table.id);
 
         if (table.type === 'ROUND') {
+          // Table base circle
           const circle = document.createElementNS(svgNamespace, 'circle');
           circle.setAttribute('r', `${baseRadius}`);
           circle.setAttribute('fill', '#FFFFFF');
           circle.setAttribute('stroke', '#94A3B8');
-          circle.setAttribute('stroke-width', '2.5');
+          circle.setAttribute('stroke-width', '3');
           tableGroup.appendChild(circle);
 
+          // Table label
           const text = document.createElementNS(svgNamespace, 'text');
           text.setAttribute('y', '-7');
           text.setAttribute('text-anchor', 'middle');
           text.setAttribute('dominant-baseline', 'central');
-          text.setAttribute('font-size', '15');
+          text.setAttribute('font-size', '16');
           text.setAttribute('font-weight', 'bold');
-          text.setAttribute('fill', '#1E293B');
+          text.setAttribute('fill', '#0F172A');
+          text.setAttribute('font-family', 'sans-serif');
           text.textContent = table.name;
           tableGroup.appendChild(text);
 
           const subtext = document.createElementNS(svgNamespace, 'text');
-          subtext.setAttribute('y', '13');
+          subtext.setAttribute('y', '14');
           subtext.setAttribute('text-anchor', 'middle');
           subtext.setAttribute('dominant-baseline', 'central');
-          subtext.setAttribute('font-size', '11.5');
+          subtext.setAttribute('font-size', '12');
+          subtext.setAttribute('font-weight', '600');
           subtext.setAttribute('fill', '#64748B');
+          subtext.setAttribute('font-family', 'sans-serif');
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);
 
+          // Chairs
           for (let i = 0; i < table.seats; i++) {
             const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
             const cx = chairDistance * Math.cos(angle);
@@ -147,7 +158,7 @@ export async function exportToPDF(
               'stroke',
               guestAtSeat ? guestAtSeat.group?.color || '#3B82F6' : '#CBD5E1'
             );
-            chairCircle.setAttribute('stroke-width', guestAtSeat ? '2.8' : '1.8');
+            chairCircle.setAttribute('stroke-width', guestAtSeat ? '3' : '2');
             tableGroup.appendChild(chairCircle);
 
             if (guestAtSeat) {
@@ -155,23 +166,25 @@ export async function exportToPDF(
               if (lines.line2) {
                 const t1 = document.createElementNS(svgNamespace, 'text');
                 t1.setAttribute('x', `${cx}`);
-                t1.setAttribute('y', `${cy - 5.5}`);
+                t1.setAttribute('y', `${cy - 6}`);
                 t1.setAttribute('text-anchor', 'middle');
                 t1.setAttribute('dominant-baseline', 'central');
-                t1.setAttribute('font-size', '9.5');
-                t1.setAttribute('font-weight', 'bold');
+                t1.setAttribute('font-size', '10.5');
+                t1.setAttribute('font-weight', '900');
                 t1.setAttribute('fill', '#0F172A');
+                t1.setAttribute('font-family', 'sans-serif');
                 t1.textContent = lines.line1.toUpperCase();
                 tableGroup.appendChild(t1);
 
                 const t2 = document.createElementNS(svgNamespace, 'text');
                 t2.setAttribute('x', `${cx}`);
-                t2.setAttribute('y', `${cy + 5.5}`);
+                t2.setAttribute('y', `${cy + 6}`);
                 t2.setAttribute('text-anchor', 'middle');
                 t2.setAttribute('dominant-baseline', 'central');
-                t2.setAttribute('font-size', '9');
-                t2.setAttribute('font-weight', 'bold');
+                t2.setAttribute('font-size', '10');
+                t2.setAttribute('font-weight', '700');
                 t2.setAttribute('fill', '#334155');
+                t2.setAttribute('font-family', 'sans-serif');
                 t2.textContent = lines.line2.toUpperCase();
                 tableGroup.appendChild(t2);
               } else {
@@ -180,9 +193,10 @@ export async function exportToPDF(
                 t1.setAttribute('y', `${cy}`);
                 t1.setAttribute('text-anchor', 'middle');
                 t1.setAttribute('dominant-baseline', 'central');
-                t1.setAttribute('font-size', '10.5');
-                t1.setAttribute('font-weight', 'bold');
+                t1.setAttribute('font-size', '11.5');
+                t1.setAttribute('font-weight', '900');
                 t1.setAttribute('fill', '#0F172A');
+                t1.setAttribute('font-family', 'sans-serif');
                 t1.textContent = lines.line1.toUpperCase();
                 tableGroup.appendChild(t1);
               }
@@ -192,9 +206,10 @@ export async function exportToPDF(
               chairText.setAttribute('y', `${cy}`);
               chairText.setAttribute('text-anchor', 'middle');
               chairText.setAttribute('dominant-baseline', 'central');
-              chairText.setAttribute('font-size', '11');
+              chairText.setAttribute('font-size', '12');
               chairText.setAttribute('font-weight', 'bold');
               chairText.setAttribute('fill', '#94A3B8');
+              chairText.setAttribute('font-family', 'sans-serif');
               chairText.textContent = `${i + 1}`;
               tableGroup.appendChild(chairText);
             }
@@ -213,25 +228,28 @@ export async function exportToPDF(
           rect.setAttribute('rx', '10');
           rect.setAttribute('fill', '#FFFFFF');
           rect.setAttribute('stroke', '#94A3B8');
-          rect.setAttribute('stroke-width', '2.5');
+          rect.setAttribute('stroke-width', '3');
           tableGroup.appendChild(rect);
 
           const text = document.createElementNS(svgNamespace, 'text');
           text.setAttribute('y', '-7');
           text.setAttribute('text-anchor', 'middle');
           text.setAttribute('dominant-baseline', 'central');
-          text.setAttribute('font-size', '15');
+          text.setAttribute('font-size', '16');
           text.setAttribute('font-weight', 'bold');
-          text.setAttribute('fill', '#1E293B');
+          text.setAttribute('fill', '#0F172A');
+          text.setAttribute('font-family', 'sans-serif');
           text.textContent = table.name;
           tableGroup.appendChild(text);
 
           const subtext = document.createElementNS(svgNamespace, 'text');
-          subtext.setAttribute('y', '13');
+          subtext.setAttribute('y', '14');
           subtext.setAttribute('text-anchor', 'middle');
           subtext.setAttribute('dominant-baseline', 'central');
-          subtext.setAttribute('font-size', '11.5');
+          subtext.setAttribute('font-size', '12');
+          subtext.setAttribute('font-weight', '600');
           subtext.setAttribute('fill', '#64748B');
+          subtext.setAttribute('font-family', 'sans-serif');
           subtext.textContent = `${table.seats} sillas`;
           tableGroup.appendChild(subtext);
         }
@@ -243,17 +261,20 @@ export async function exportToPDF(
       document.body.appendChild(exportContainer);
 
       try {
+        // Ultra-High-Definition capture at 3.5x scale (equivalent to ~300+ DPI print quality)
         const canvasCapture = await html2canvas(exportContainer, {
-          scale: 1.5,
+          scale: 3.5,
           useCORS: true,
           backgroundColor: '#FFFFFF',
           logging: false,
+          imageTimeout: 0,
         });
 
-        const imgData = canvasCapture.toDataURL('image/jpeg', 0.92);
+        // Use lossless PNG for crystal-clear vector sharpness
+        const imgData = canvasCapture.toDataURL('image/png');
 
         const maxImgWidth = pageWidth - margin * 2;
-        const maxImgHeight = pageHeight - 34;
+        const maxImgHeight = pageHeight - 36;
         const imgRatio = canvasCapture.width / canvasCapture.height;
 
         let renderWidth = maxImgWidth;
@@ -265,9 +286,9 @@ export async function exportToPDF(
         }
 
         const imgX = margin + (maxImgWidth - renderWidth) / 2;
-        const imgY = 26;
+        const imgY = 28;
 
-        pdf.addImage(imgData, 'JPEG', imgX, imgY, renderWidth, renderHeight);
+        pdf.addImage(imgData, 'PNG', imgX, imgY, renderWidth, renderHeight, undefined, 'FAST');
       } finally {
         document.body.removeChild(exportContainer);
       }
@@ -281,8 +302,8 @@ export async function exportToPDF(
     if (tables.length > 0) {
       pdf.addPage('a4', 'landscape');
       pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(16);
-      pdf.setTextColor(30, 41, 59);
+      pdf.setFontSize(17);
+      pdf.setTextColor(15, 23, 42);
       pdf.text('Listado Detallado de Mesas e Invitados', margin, 16);
 
       const cols = 3;
@@ -293,7 +314,7 @@ export async function exportToPDF(
 
       tables.forEach((table) => {
         const tableGuests = guests.filter((g) => g.tableId === table.id);
-        const cardHeight = 12 + Math.max(table.seats, tableGuests.length) * 5.5 + 4;
+        const cardHeight = 13 + Math.max(table.seats, tableGuests.length) * 6 + 4;
 
         if (currentY + cardHeight > pageHeight - margin) {
           colIndex++;
@@ -307,49 +328,52 @@ export async function exportToPDF(
           currentX = margin + colIndex * (colWidth + 8);
         }
 
+        // Draw Table Card
         pdf.setDrawColor(203, 213, 225);
         pdf.setFillColor(248, 250, 252);
-        pdf.roundedRect(currentX, currentY, colWidth, cardHeight, 2, 2, 'FD');
+        pdf.roundedRect(currentX, currentY, colWidth, cardHeight, 2.5, 2.5, 'FD');
 
+        // Header
         pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(10.5);
+        pdf.setFontSize(11);
         pdf.setTextColor(15, 23, 42);
         pdf.text(
           `${table.name} (${tableGuests.length}/${table.seats})`,
-          currentX + 4,
-          currentY + 5.5
+          currentX + 4.5,
+          currentY + 6
         );
 
+        // Guest Seats
         pdf.setFont('helvetica', 'normal');
-        pdf.setFontSize(8.5);
+        pdf.setFontSize(9);
 
         for (let s = 0; s < table.seats; s++) {
           const guestAtSeat = tableGuests.find((g) => g.seatIndex === s);
-          const yPos = currentY + 11 + s * 5.5;
+          const yPos = currentY + 12 + s * 6;
 
           pdf.setFont('helvetica', 'bold');
           pdf.setTextColor(148, 163, 184);
-          pdf.text(`Silla ${s + 1}:`, currentX + 4, yPos);
+          pdf.text(`Silla ${s + 1}:`, currentX + 4.5, yPos);
 
           pdf.setFont('helvetica', 'normal');
           if (guestAtSeat) {
             pdf.setTextColor(30, 41, 59);
-            pdf.text(guestAtSeat.name, currentX + 20, yPos);
+            pdf.text(guestAtSeat.name, currentX + 21, yPos);
             if (guestAtSeat.group?.name) {
               pdf.setTextColor(100, 116, 139);
-              pdf.setFontSize(7);
-              pdf.text(`[${guestAtSeat.group.name}]`, currentX + colWidth - 3, yPos, {
+              pdf.setFontSize(7.5);
+              pdf.text(`[${guestAtSeat.group.name}]`, currentX + colWidth - 3.5, yPos, {
                 align: 'right',
               });
-              pdf.setFontSize(8.5);
+              pdf.setFontSize(9);
             }
           } else {
             pdf.setTextColor(203, 213, 225);
-            pdf.text('(Vacío)', currentX + 20, yPos);
+            pdf.text('(Vacío)', currentX + 21, yPos);
           }
         }
 
-        currentY += cardHeight + 6;
+        currentY += cardHeight + 6.5;
       });
     }
 
