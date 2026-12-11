@@ -4,6 +4,7 @@ import React from 'react';
 import { TableData, GuestData } from '@/types';
 import { Chair } from './Chair';
 import { TableControls } from './TableControls';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface RectTableProps {
   table: TableData;
@@ -28,6 +29,7 @@ export function RectTable({
   onClickChair,
   onDropGuest,
 }: RectTableProps) {
+  const { t } = useI18n();
   const seats = table.seats;
   const tableGuests = guests.filter((g) => g.tableId === table.id);
   const chairRadius = 25;
@@ -183,7 +185,7 @@ export function RectTable({
           dominantBaseline="central"
           className="text-xs font-semibold fill-slate-400 pointer-events-none select-none"
         >
-          {table.seats} seats
+          {t.table.seats(table.seats)}
         </text>
 
         {chairs.map((chair) => (

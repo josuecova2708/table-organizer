@@ -4,7 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { GuestData, GroupData } from '@/types';
 import { GuestCard } from './GuestCard';
 import { PRESET_GROUP_COLORS } from '@/lib/colors';
-import { Plus, Search, UserPlus, Users, Sparkles, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Search, UserPlus, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface RightPanelProps {
   guests: GuestData[];
@@ -25,6 +26,7 @@ export function RightPanel({
   onAddGroup,
   onDeleteGroup,
 }: RightPanelProps) {
+  const { t } = useI18n();
   // Add guest states
   const [singleName, setSingleName] = useState('');
   const [bulkText, setBulkText] = useState('');
@@ -39,7 +41,7 @@ export function RightPanel({
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'UNASSIGNED' | 'ASSIGNED'>('ALL');
-  const [filterGroupId, setFilterGroupId] = useState<string>('ALL');
+  const [filterGroupId] = useState<string>('ALL');
 
   // Handle single guest submit
   const handleSingleAdd = (e: React.FormEvent) => {
@@ -97,13 +99,13 @@ export function RightPanel({
       <div className="p-4 border-b border-slate-100 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            Add Guests
+            {t.right.addGuests}
           </span>
           <button
             onClick={() => setIsBulkOpen(!isBulkOpen)}
             className="text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-0.5"
           >
-            {isBulkOpen ? 'Importador Masivo' : 'Importador Rápido'}
+            {isBulkOpen ? t.right.bulkImport : t.right.quickAdd}
             {isBulkOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -115,10 +117,10 @@ export function RightPanel({
             onChange={(e) => setSelectedGroupId(e.target.value)}
             className="w-full text-xs bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
-            <option value="">Sin Grupo (General)</option>
+            <option value="">{t.right.noGroup}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
-                Grupo: {g.name}
+                {t.right.groupOption(g.name)}
               </option>
             ))}
           </select>
@@ -129,7 +131,7 @@ export function RightPanel({
             <textarea
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
-              placeholder="Pega nombres separados por saltos de línea...&#10;Ejemplo:&#10;RILEY QUINN&#10;CASEY&#10;AUNT TAYLOR"
+              placeholder={t.right.bulkPlaceholder}
               rows={3}
               className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none font-mono"
             />
@@ -139,7 +141,7 @@ export function RightPanel({
               className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1.5"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              Importar Invitados
+              {t.right.importGuests}
             </button>
           </div>
         ) : (
@@ -148,7 +150,7 @@ export function RightPanel({
               type="text"
               value={singleName}
               onChange={(e) => setSingleName(e.target.value)}
-              placeholder="Nombre del invitado..."
+              placeholder={t.right.guestNamePlaceholder}
               className="flex-1 text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <button
@@ -170,7 +172,7 @@ export function RightPanel({
         >
           <span className="text-xs font-bold tracking-wider text-slate-500 uppercase flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
-            Grupos ({groups.length})
+            {t.right.groups(groups.length)}
           </span>
           {isGroupSectionOpen ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
         </div>
@@ -203,14 +205,14 @@ export function RightPanel({
                 type="text"
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Nuevo grupo..."
+                placeholder={t.right.newGroupPlaceholder}
                 className="flex-1 text-xs px-2.5 py-1.5 border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
               <button
                 type="submit"
                 disabled={!newGroupName.trim()}
                 className="p-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-md transition-colors"
-                title="Crear grupo"
+                title={t.right.createGroup}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -229,7 +231,7 @@ export function RightPanel({
                     <button
                       onClick={() => onDeleteGroup(g.id)}
                       className="hover:text-red-200 opacity-70 hover:opacity-100 text-xs"
-                      title="Eliminar grupo"
+                      title={t.right.deleteGroup}
                     >
                       ×
                     </button>
@@ -245,10 +247,10 @@ export function RightPanel({
       <div className="px-4 pt-3 pb-2 border-b border-slate-100 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            Guest List ({filteredGuests.length})
+            {t.right.guestList(filteredGuests.length)}
           </span>
           <span className="text-[11px] font-medium text-slate-400">
-            Arrastra a una silla
+            {t.right.dragHint}
           </span>
         </div>
 
@@ -262,7 +264,7 @@ export function RightPanel({
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Todos
+            {t.right.all}
           </button>
           <button
             onClick={() => setFilterStatus('UNASSIGNED')}
@@ -272,7 +274,7 @@ export function RightPanel({
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Sin Asignar
+            {t.right.unassigned}
           </button>
           <button
             onClick={() => setFilterStatus('ASSIGNED')}
@@ -282,7 +284,7 @@ export function RightPanel({
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Asignados
+            {t.right.assigned}
           </button>
         </div>
 
@@ -293,7 +295,7 @@ export function RightPanel({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar invitados..."
+            placeholder={t.right.searchPlaceholder}
             className="w-full text-xs pl-8 pr-3 py-1.5 border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder:text-slate-400"
           />
         </div>
@@ -304,7 +306,7 @@ export function RightPanel({
         {filteredGuests.length === 0 ? (
           <div className="text-center py-10 text-slate-400 text-xs">
             <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
-            No hay invitados que coincidan
+            {t.right.noMatches}
           </div>
         ) : (
           filteredGuests.map((guest) => (

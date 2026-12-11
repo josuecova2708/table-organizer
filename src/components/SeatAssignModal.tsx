@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { GuestData, TableData } from '@/types';
 import { Search, UserCheck, UserX, X, Users, Check } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface SeatAssignModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export function SeatAssignModal({
   onAssignGuest,
   onUnassignGuest,
 }: SeatAssignModalProps) {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<string>('ALL');
 
@@ -84,16 +86,17 @@ export function SeatAssignModal({
           <div>
             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
-              {table.name} — Silla {seatIndex + 1}
+              {t.seatModal.title(table.name, seatIndex + 1)}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {currentGuest
-                ? 'Asiento actualmente ocupado'
-                : 'Selecciona un invitado para asignarlo a esta silla'}
+                ? t.seatModal.occupied
+                : t.seatModal.choose}
             </p>
           </div>
           <button
             onClick={onClose}
+            aria-label={t.seatModal.close}
             className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
           >
             <X className="w-4 h-4" />
@@ -127,7 +130,7 @@ export function SeatAssignModal({
               className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-colors"
             >
               <UserX className="w-3.5 h-3.5" />
-              Desasignar
+              {t.seatModal.unassign}
             </button>
           </div>
         )}
@@ -140,7 +143,7 @@ export function SeatAssignModal({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar invitado por nombre..."
+              placeholder={t.seatModal.searchPlaceholder}
               className="w-full text-xs pl-9 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               autoFocus
             />
@@ -157,7 +160,7 @@ export function SeatAssignModal({
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Todos ({unassignedGuests.length})
+                {t.seatModal.all(unassignedGuests.length)}
               </button>
               {groupsList.map((g) => (
                 <button
@@ -190,7 +193,7 @@ export function SeatAssignModal({
           {filteredGuests.length === 0 ? (
             <div className="text-center py-8 text-slate-400 text-xs">
               <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              No hay invitados sin asignar disponibles
+              {t.seatModal.none}
             </div>
           ) : (
             filteredGuests.map((guest) => {
@@ -227,12 +230,12 @@ export function SeatAssignModal({
                   {isCurrent ? (
                     <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
-                      Asignado aquí
+                      {t.seatModal.seatedHere}
                     </span>
                   ) : (
                     <span className="text-xs font-semibold text-slate-400 group-hover:text-blue-600 flex items-center gap-1">
                       <UserCheck className="w-3.5 h-3.5" />
-                      Asignar
+                      {t.seatModal.assign}
                     </span>
                   )}
                 </button>

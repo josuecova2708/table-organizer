@@ -4,6 +4,7 @@ import React from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { GuestData } from '@/types';
 import { Trash2, GripVertical, CheckCircle2 } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface GuestCardProps {
   guest: GuestData;
@@ -12,6 +13,7 @@ interface GuestCardProps {
 }
 
 export function GuestCard({ guest, onDelete }: GuestCardProps) {
+  const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `guest-${guest.id}`,
     data: {
@@ -59,7 +61,7 @@ export function GuestCard({ guest, onDelete }: GuestCardProps) {
         <span
           className="w-2.5 h-2.5 rounded-full shrink-0"
           style={{ backgroundColor: groupColor }}
-          title={guest.group?.name ? `Grupo: ${guest.group.name}` : 'Sin grupo'}
+          title={guest.group?.name ? t.guestCard.groupTitle(guest.group.name) : t.guestCard.noGroup}
         />
 
         {/* Guest Name */}
@@ -82,7 +84,7 @@ export function GuestCard({ guest, onDelete }: GuestCardProps) {
         {isAssigned && (
           <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-sm flex items-center gap-0.5">
             <CheckCircle2 className="w-3 h-3" />
-            Mesa
+            {t.guestCard.seated}
           </span>
         )}
 
@@ -92,7 +94,7 @@ export function GuestCard({ guest, onDelete }: GuestCardProps) {
             onDelete(guest.id);
           }}
           className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-all"
-          title="Eliminar invitado"
+          title={t.guestCard.deleteGuest}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { GuestData } from '@/types';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface ChairProps {
   tableId: string;
@@ -46,6 +47,7 @@ export function Chair({
   y,
   radius = 25,
 }: ChairProps) {
+  const { t } = useI18n();
   const [isHtmlDragOver, setIsHtmlDragOver] = useState(false);
 
   const dropId = `chair-${tableId}-${seatIndex}`;
@@ -177,8 +179,8 @@ export function Chair({
       {/* Full Name Tooltip on hover */}
       <title>
         {guest
-          ? `${guest.name}${guest.group ? ` (${guest.group.name})` : ''} - Clic para gestionar`
-          : `Silla ${seatIndex + 1} - Clic para asignar invitado`}
+          ? t.chair.manage(`${guest.name}${guest.group ? ` (${guest.group.name})` : ''}`)
+          : t.chair.empty(seatIndex + 1)}
       </title>
     </g>
   );

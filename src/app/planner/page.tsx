@@ -17,11 +17,15 @@ import { RightPanel } from '@/components/RightPanel';
 import { StatsBar } from '@/components/StatsBar';
 import { SeatAssignModal } from '@/components/SeatAssignModal';
 import { exportToPDF } from '@/lib/export-pdf';
-import { LogOut, Sparkles, Loader2, RotateCcw } from 'lucide-react';
+import { LogOut, Sparkles, Loader2, RotateCcw, Monitor, X } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useRouter } from 'next/navigation';
 
 export default function PlannerPage() {
   const router = useRouter();
+  const { t } = useI18n();
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
 
   // Core Data States
   const [tables, setTables] = useState<TableData[]>([]);
@@ -122,11 +126,11 @@ export default function PlannerPage() {
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
         const detail = data.issues?.[0]?.message;
-        alert(`Error al guardar: ${detail || data.error || 'Error desconocido'}`);
+        alert(t.planner.saveFailed(detail || data.error || t.planner.unknownError));
       }
     } catch (error) {
       console.error('Error saving:', error);
-      alert(`Error de conexión al guardar: ${error instanceof Error ? error.message : String(error)}`);
+      alert(t.planner.saveConnectionError(error instanceof Error ? error.message : String(error)));
     } finally {
       setIsSaving(false);
     }
@@ -136,10 +140,10 @@ export default function PlannerPage() {
   const handleExportPDF = async () => {
     setIsExportingPDF(true);
     try {
-      await exportToPDF('canvas-capture-area', tables, guests);
+      await exportToPDF('canvas-capture-area', tables, guests, t.pdf);
     } catch (error) {
       console.error('PDF export error:', error);
-      alert('Hubo un problema al exportar el PDF.');
+      alert(t.planner.pdfFailed);
     } finally {
       setIsExportingPDF(false);
     }
@@ -154,13 +158,13 @@ export default function PlannerPage() {
 
   // 5. Reset the demo workspace to the sample data
   const handleResetDemo = async () => {
-    if (!confirm('Reset the demo? Your changes will be replaced with the sample data.')) return;
+    if (!confirm(t.planner.confirmReset)) return;
     setIsResetting(true);
     try {
       const res = await fetch('/api/demo/reset', { method: 'POST' });
       if (res.status === 401) return handleUnauthorized(res);
       if (!res.ok) {
-        alert('Could not reset the demo. Please try again.');
+        alert(t.planner.resetFailed);
         return;
       }
       setSelectedTableId(null);
@@ -176,7 +180,7 @@ export default function PlannerPage() {
     const newNumber = tables.length + 1;
     const newTable: TableData = {
       id: crypto.randomUUID(),
-      name: `Mesa ${newNumber}`,
+      name: t.planner.tableName(newNumber),
       type: 'ROUND',
       seats: 10,
       x: 350 + (tables.length % 4) * 60,
@@ -191,7 +195,7 @@ export default function PlannerPage() {
     const newNumber = tables.length + 1;
     const newTable: TableData = {
       id: crypto.randomUUID(),
-      name: `Mesa ${newNumber}`,
+      name: t.planner.tableName(newNumber),
       type: 'RECTANGULAR',
       seats: 8,
       x: 350 + (tables.length % 4) * 60,
@@ -212,7 +216,7 @@ export default function PlannerPage() {
     const duplicated: TableData = {
       ...table,
       id: crypto.randomUUID(),
-      name: `${table.name} (Copia)`,
+      name: `${table.name} ${t.planner.copySuffix}`,
       x: table.x + 60,
       y: table.y + 60,
     };
@@ -221,7 +225,7 @@ export default function PlannerPage() {
   };
 
   const handleDeleteTable = (tableId: string) => {
-    if (confirm('¿Eliminar esta mesa? Los invitados asignados volverán a estar libres.')) {
+    if (confirm(t.planner.confirmDeleteTable)) {
       setGuests((prev) =>
         prev.map((g) =>
           g.tableId === tableId ? { ...g, tableId: null, seatIndex: null } : g
@@ -345,7 +349,7 @@ export default function PlannerPage() {
       <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 gap-3">
         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
         <span className="text-sm font-semibold text-slate-600">
-          Cargando distribución de mesas...
+          {t.planner.loading}
         </span>
       </div>
     );
@@ -363,17 +367,18 @@ export default function PlannerPage() {
           <div className="flex items-center gap-2">
             <span className="text-base font-extrabold text-slate-800 tracking-tight flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-rose-500 fill-rose-500" />
-              Organizador de Mesas de Boda
+              {t.common.appName}
             </span>
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <button
               onClick={handleLogout}
               className="text-xs font-semibold text-slate-500 hover:text-red-600 flex items-center gap-1.5 px-2.5 py-1 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              {mode === 'demo' ? 'Exit demo' : 'Salir'}
+              {mode === 'demo' ? t.planner.exitDemo : t.planner.logout}
             </button>
           </div>
         </header>
@@ -383,14 +388,31 @@ export default function PlannerPage() {
             role="status"
             className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-amber-900 shrink-0 z-10"
           >
-            <span className="font-semibold">You&apos;re in demo mode — changes reset daily.</span>
+            <span className="font-semibold">{t.planner.demoBanner}</span>
             <button
               onClick={handleResetDemo}
               disabled={isResetting}
               className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300 bg-white hover:bg-amber-100 disabled:opacity-50 font-semibold transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              {isResetting ? 'Resetting…' : 'Reset demo'}
+              {isResetting ? t.planner.resetting : t.planner.resetDemo}
+            </button>
+          </div>
+        )}
+
+        {!mobileNoticeDismissed && (
+          <div
+            role="note"
+            className="lg:hidden bg-blue-50 border-b border-blue-200 px-4 py-2 flex items-start gap-2 text-xs text-blue-900 shrink-0 z-10"
+          >
+            <Monitor className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="flex-1">{t.planner.bestOnDesktop}</span>
+            <button
+              onClick={() => setMobileNoticeDismissed(true)}
+              aria-label={t.planner.dismiss}
+              className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}

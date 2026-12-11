@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { TableData } from '@/types';
 import { Edit2, Copy, Trash2, Users, Check } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface TableControlsProps {
   table: TableData;
@@ -17,6 +18,7 @@ export function TableControls({
   onDuplicate,
   onDelete,
 }: TableControlsProps) {
+  const { t } = useI18n();
   const [isEditingName, setIsEditingName] = useState(false);
   const [tempName, setTempName] = useState(table.name);
 
@@ -50,7 +52,7 @@ export function TableControls({
           <button
             onClick={handleSaveName}
             className="p-1 hover:bg-emerald-50 text-emerald-600 rounded-full"
-            title="Guardar nombre"
+            title={t.tableControls.saveName}
           >
             <Check className="w-3.5 h-3.5" />
           </button>
@@ -62,7 +64,7 @@ export function TableControls({
             setIsEditingName(true);
           }}
           className="p-1.5 hover:bg-slate-100 text-slate-700 rounded-full transition-colors"
-          title="Renombrar mesa"
+          title={t.tableControls.rename}
         >
           <Edit2 className="w-3.5 h-3.5" />
         </button>
@@ -77,11 +79,11 @@ export function TableControls({
           value={table.seats}
           onChange={(e) => onUpdate({ seats: Number(e.target.value) })}
           className="text-xs font-bold text-slate-700 bg-transparent cursor-pointer focus:outline-none"
-          title="Cantidad de sillas"
+          title={t.tableControls.seatCount}
         >
           {seatOptions.map((num) => (
             <option key={num} value={num}>
-              {num === 2 ? '2 sillas (Novios)' : `${num} sillas`}
+              {t.tableControls.seatOption(num)}
             </option>
           ))}
         </select>
@@ -93,7 +95,7 @@ export function TableControls({
       <button
         onClick={() => onDuplicate(table)}
         className="p-1.5 hover:bg-slate-100 text-slate-700 rounded-full transition-colors"
-        title="Duplicar mesa"
+        title={t.tableControls.duplicate}
       >
         <Copy className="w-3.5 h-3.5" />
       </button>
@@ -102,7 +104,7 @@ export function TableControls({
       <button
         onClick={() => onDelete(table.id)}
         className="p-1.5 hover:bg-red-50 text-red-600 rounded-full transition-colors"
-        title="Eliminar mesa"
+        title={t.tableControls.delete}
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>

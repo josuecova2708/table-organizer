@@ -4,6 +4,7 @@ import React from 'react';
 import { TableData, GuestData } from '@/types';
 import { Chair } from './Chair';
 import { TableControls } from './TableControls';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface RoundTableProps {
   table: TableData;
@@ -28,6 +29,7 @@ export function RoundTable({
   onClickChair,
   onDropGuest,
 }: RoundTableProps) {
+  const { t } = useI18n();
   // Proportional radius based on number of seats (+10% increased dimensions)
   const chairRadius = 25;
   const baseRadius = Math.max(72, 62 + table.seats * 3.8);
@@ -115,7 +117,7 @@ export function RoundTable({
           dominantBaseline="central"
           className="text-xs font-semibold fill-slate-400 pointer-events-none select-none"
         >
-          {table.seats} seats
+          {t.table.seats(table.seats)}
         </text>
 
         {/* Chairs around table */}

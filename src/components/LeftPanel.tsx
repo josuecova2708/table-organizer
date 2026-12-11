@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Square, Circle, Save, FileDown, Magnet, ZoomIn, ZoomOut, RotateCcw, CheckCircle2, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Square, Circle, Save, FileDown, Magnet, ZoomIn, ZoomOut, CheckCircle2, Loader2, Eye, EyeOff } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 interface LeftPanelProps {
   onAddRoundTable: () => void;
@@ -38,13 +39,14 @@ export function LeftPanel({
   hideControls,
   onToggleHideControls,
 }: LeftPanelProps) {
+  const { t } = useI18n();
   return (
     <aside className="w-56 h-full bg-white border-r border-slate-200 flex flex-col justify-between shadow-xs z-10 select-none">
       <div className="p-4 space-y-6">
         {/* ADD TABLE */}
         <div className="space-y-2.5">
           <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-            Add Table
+            {t.left.addTable}
           </span>
 
           <div className="space-y-1.5">
@@ -53,7 +55,7 @@ export function LeftPanel({
               className="w-full py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center justify-start gap-2.5 shadow-2xs transition-all active:scale-[0.99]"
             >
               <Square className="w-4 h-4 text-slate-500" />
-              Rectangular
+              {t.left.rectangular}
             </button>
 
             <button
@@ -61,7 +63,7 @@ export function LeftPanel({
               className="w-full py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center justify-start gap-2.5 shadow-2xs transition-all active:scale-[0.99]"
             >
               <Circle className="w-4 h-4 text-slate-500" />
-              Round
+              {t.left.round}
             </button>
           </div>
         </div>
@@ -69,7 +71,7 @@ export function LeftPanel({
         {/* ACTIONS */}
         <div className="space-y-2.5">
           <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-            Actions
+            {t.left.actions}
           </span>
 
           <div className="space-y-2">
@@ -83,7 +85,7 @@ export function LeftPanel({
               }`}
             >
               {hideControls ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-slate-500" />}
-              {hideControls ? 'Show Controls' : 'Hide Controls'}
+              {hideControls ? t.left.showControls : t.left.hideControls}
             </button>
 
             {/* Save Progress Button */}
@@ -95,17 +97,17 @@ export function LeftPanel({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Guardando...
+                  {t.left.saving}
                 </>
               ) : saveSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                  ¡Guardado!
+                  {t.left.saved}
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Guardar Progreso
+                  {t.left.save}
                 </>
               )}
             </button>
@@ -119,12 +121,12 @@ export function LeftPanel({
               {isExportingPDF ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Generando PDF...
+                  {t.left.generatingPdf}
                 </>
               ) : (
                 <>
                   <FileDown className="w-4 h-4" />
-                  Save as PDF
+                  {t.left.savePdf}
                 </>
               )}
             </button>
@@ -139,7 +141,7 @@ export function LeftPanel({
               }`}
             >
               <Magnet className={`w-3.5 h-3.5 ${snapping ? 'text-blue-600' : 'text-slate-400'}`} />
-              Snapping {snapping ? 'ON' : 'OFF'}
+              {t.left.snapping(snapping)}
             </button>
           </div>
         </div>
@@ -151,7 +153,7 @@ export function LeftPanel({
           <button
             onClick={onZoomOut}
             className="p-1.5 hover:bg-slate-100 text-slate-600 rounded-md font-bold"
-            title="Alejar (-)"
+            title={t.left.zoomOut}
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -159,15 +161,15 @@ export function LeftPanel({
           <button
             onClick={onResetZoom}
             className="flex-1 text-center font-bold text-slate-700 hover:text-blue-600 text-[11px]"
-            title="Resetear zoom"
+            title={t.left.resetZoom}
           >
-            Zoom: {Math.round(zoom * 100)}%
+            {t.left.zoom(Math.round(zoom * 100))}
           </button>
 
           <button
             onClick={onZoomIn}
             className="p-1.5 hover:bg-slate-100 text-slate-600 rounded-md font-bold"
-            title="Acercar (+)"
+            title={t.left.zoomIn}
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>

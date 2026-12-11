@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { TableData, GuestData } from '@/types';
+import type { Dictionary } from '@/i18n/config';
 
 // Helper to format names into 1 or 2 lines
 function formatGuestNameLines(name: string): { line1: string; line2?: string } {
@@ -26,8 +27,9 @@ export async function exportToPDF(
   canvasElementId: string,
   tables: TableData[],
   guests: GuestData[],
-  title: string = 'Distribución de Mesas - Boda'
+  labels: Dictionary['pdf']
 ) {
+  const title = labels.title;
   try {
     // 1. Initialize Landscape A4 PDF: 297mm x 210mm
     const pdf = new jsPDF({
@@ -52,7 +54,12 @@ export async function exportToPDF(
     pdf.setTextColor(100, 116, 139);
     const seatedCount = guests.filter((g) => g.tableId).length;
     pdf.text(
-      `Total Mesas: ${tables.length}  |  Invitados Sentados: ${seatedCount} de ${guests.length}  |  Fecha: ${new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}`,
+      labels.summary(
+        tables.length,
+        seatedCount,
+        guests.length,
+        new Date().toLocaleDateString(labels.dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })
+      ),
       margin,
       23
     );
@@ -140,7 +147,7 @@ export async function exportToPDF(
           subtext.setAttribute('font-weight', '600');
           subtext.setAttribute('fill', '#64748B');
           subtext.setAttribute('font-family', 'sans-serif');
-          subtext.textContent = `${table.seats} sillas`;
+          subtext.textContent = labels.seats(table.seats);
           tableGroup.appendChild(subtext);
 
           // Chairs for Round Table
@@ -269,7 +276,7 @@ export async function exportToPDF(
           subtext.setAttribute('font-weight', '600');
           subtext.setAttribute('fill', '#64748B');
           subtext.setAttribute('font-family', 'sans-serif');
-          subtext.textContent = `${table.seats} sillas`;
+          subtext.textContent = labels.seats(table.seats);
           tableGroup.appendChild(subtext);
 
           // Calculate rectangular chairs
@@ -422,7 +429,7 @@ export async function exportToPDF(
     } else {
       pdf.setFontSize(12);
       pdf.setTextColor(148, 163, 184);
-      pdf.text('No hay mesas creadas en el plano todavía.', margin, 40);
+      pdf.text(labels.noTables, margin, 40);
     }
 
     // --- PAGE 2+: Structured Guest Breakdown by Table ---
@@ -431,7 +438,7 @@ export async function exportToPDF(
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(17);
       pdf.setTextColor(15, 23, 42);
-      pdf.text('Listado Detallado de Mesas e Invitados', margin, 16);
+      pdf.text(labels.detailTitle, margin, 16);
 
       const cols = 3;
       const colWidth = (pageWidth - margin * 2 - (cols - 1) * 8) / cols;
@@ -480,7 +487,7 @@ export async function exportToPDF(
 
           pdf.setFont('helvetica', 'bold');
           pdf.setTextColor(148, 163, 184);
-          pdf.text(`Silla ${s + 1}:`, currentX + 4.5, yPos);
+          pdf.text(labels.seat(s + 1), currentX + 4.5, yPos);
 
           pdf.setFont('helvetica', 'normal');
           if (guestAtSeat) {
@@ -496,7 +503,7 @@ export async function exportToPDF(
             }
           } else {
             pdf.setTextColor(203, 213, 225);
-            pdf.text('(Vacío)', currentX + 21, yPos);
+            pdf.text(labels.empty, currentX + 21, yPos);
           }
         }
 
@@ -504,7 +511,7 @@ export async function exportToPDF(
       });
     }
 
-    pdf.save(`distribucion-mesas-boda-${new Date().toISOString().slice(0, 10)}.pdf`);
+    pdf.save(labels.fileName(new Date().toISOString().slice(0, 10)));
     return true;
   } catch (error) {
     console.error('Error generating PDF:', error);
