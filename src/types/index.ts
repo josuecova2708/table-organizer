@@ -32,7 +32,3 @@ export interface PlannerState {
   guests: GuestData[];
   groups: GroupData[];
 }
-
-export interface SessionData {
-  isLoggedIn: boolean;
-}

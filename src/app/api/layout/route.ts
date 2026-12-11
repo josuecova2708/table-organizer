@@ -1,63 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { TableData, GuestData, GroupData } from '@/types';
+import { requireSession } from '@/lib/auth';
+import { layoutSchema, parseJsonBody } from '@/lib/validation';
 
 export async function GET() {
+  const auth = await requireSession();
+  if (auth.response) return auth.response;
+
   try {
     const [tables, guests, groups] = await Promise.all([
       prisma.table.findMany({
-        include: {
-          guests: {
-            include: {
-              group: true,
-            },
-          },
-        },
+        include: { guests: { include: { group: true } } },
         orderBy: { createdAt: 'asc' },
       }),
       prisma.guest.findMany({
-        include: {
-          group: true,
-        },
+        include: { group: true },
         orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       }),
-      prisma.group.findMany({
-        orderBy: { name: 'asc' },
-      }),
+      prisma.group.findMany({ orderBy: { name: 'asc' } }),
     ]);
 
     return NextResponse.json({ tables, guests, groups });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching layout:', error);
-    return NextResponse.json({ error: error?.message || 'Error loading layout' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not load the layout' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { tables = [], guests = [], groups = [] } = body as {
-      tables: TableData[];
-      guests: GuestData[];
-      groups: GroupData[];
-    };
+  const auth = await requireSession();
+  if (auth.response) return auth.response;
 
-    // Fast atomic transaction using bulk operations
+  const body = await parseJsonBody(request, layoutSchema);
+  if (body.issues) {
+    return NextResponse.json({ error: 'Invalid layout', issues: body.issues }, { status: 400 });
+  }
+  const { tables, guests, groups } = body.data;
+
+  try {
     await prisma.$transaction(
       async (tx) => {
-        // 1. Sync Groups
+        // 1. Sync groups
         const currentGroups = await tx.group.findMany({ select: { id: true } });
         const incomingGroupIds = new Set(groups.map((g) => g.id));
-        const groupsToDelete = currentGroups.filter((g) => !incomingGroupIds.has(g.id)).map((g) => g.id);
+        const groupsToDelete = currentGroups
+          .filter((g) => !incomingGroupIds.has(g.id))
+          .map((g) => g.id);
 
         if (groupsToDelete.length > 0) {
           await tx.guest.updateMany({
             where: { groupId: { in: groupsToDelete } },
             data: { groupId: null },
           });
-          await tx.group.deleteMany({
-            where: { id: { in: groupsToDelete } },
-          });
+          await tx.group.deleteMany({ where: { id: { in: groupsToDelete } } });
         }
 
         for (const group of groups) {
@@ -68,80 +63,63 @@ export async function POST(request: NextRequest) {
           });
         }
 
-        // 2. Sync Tables
+        // 2. Sync tables
         const currentTables = await tx.table.findMany({ select: { id: true } });
         const incomingTableIds = new Set(tables.map((t) => t.id));
-        const tablesToDelete = currentTables.filter((t) => !incomingTableIds.has(t.id)).map((t) => t.id);
+        const tablesToDelete = currentTables
+          .filter((t) => !incomingTableIds.has(t.id))
+          .map((t) => t.id);
 
         if (tablesToDelete.length > 0) {
           await tx.guest.updateMany({
             where: { tableId: { in: tablesToDelete } },
             data: { tableId: null, seatIndex: null },
           });
-          await tx.table.deleteMany({
-            where: { id: { in: tablesToDelete } },
-          });
+          await tx.table.deleteMany({ where: { id: { in: tablesToDelete } } });
         }
 
         for (const table of tables) {
+          const fields = {
+            name: table.name,
+            type: table.type,
+            seats: table.seats,
+            x: table.x,
+            y: table.y,
+            rotation: table.rotation ?? 0,
+          };
           await tx.table.upsert({
             where: { id: table.id },
-            update: {
-              name: table.name,
-              type: table.type,
-              seats: table.seats,
-              x: table.x,
-              y: table.y,
-              rotation: table.rotation ?? 0,
-            },
-            create: {
-              id: table.id,
-              name: table.name,
-              type: table.type,
-              seats: table.seats,
-              x: table.x,
-              y: table.y,
-              rotation: table.rotation ?? 0,
-            },
+            update: fields,
+            create: { id: table.id, ...fields },
           });
         }
 
-        // 3. Ultra-fast batch sync of guests (1 single SQL query instead of 120+ queries)
-        const validGroupIds = new Set(groups.map((g) => g.id));
-        const validTableIds = new Set(tables.map((t) => t.id));
-
-        // Delete previous guest entries
+        // 3. Replace guests in one bulk insert
         await tx.guest.deleteMany();
 
-        // Single bulk insert of all guests
         if (guests.length > 0) {
           await tx.guest.createMany({
-            data: guests.map((guest, i) => ({
-              id: guest.id,
-              name: guest.name.trim(),
-              order: typeof guest.order === 'number' ? guest.order : i,
-              tableId: guest.tableId && validTableIds.has(guest.tableId) ? guest.tableId : null,
-              seatIndex:
-                guest.tableId && validTableIds.has(guest.tableId) && typeof guest.seatIndex === 'number'
-                  ? guest.seatIndex
-                  : null,
-              groupId: guest.groupId && validGroupIds.has(guest.groupId) ? guest.groupId : null,
-            })),
+            data: guests.map((guest, i) => {
+              const hasTable = Boolean(guest.tableId && incomingTableIds.has(guest.tableId));
+              return {
+                id: guest.id,
+                name: guest.name,
+                order: guest.order ?? i,
+                tableId: hasTable ? guest.tableId : null,
+                seatIndex: hasTable ? (guest.seatIndex ?? null) : null,
+                groupId:
+                  guest.groupId && incomingGroupIds.has(guest.groupId) ? guest.groupId : null,
+              };
+            }),
           });
         }
       },
-      {
-        maxWait: 10000,
-        timeout: 20000,
-      }
+      { maxWait: 10000, timeout: 20000 }
     );
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error saving layout:', error);
-    return NextResponse.json(
-      { error: error?.message || 'Error al guardar en la base de datos' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Could not save the layout' }, { status: 500 });
   }
 }

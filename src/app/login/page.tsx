@@ -32,7 +32,7 @@ export default function LoginPage() {
       } else {
         setError(data.error || 'Contraseña incorrecta');
       }
-    } catch (err) {
+    } catch {
       setError('Error al iniciar sesión. Intenta de nuevo.');
     } finally {
       setLoading(false);

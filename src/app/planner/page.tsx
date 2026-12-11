@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -60,27 +60,26 @@ export default function PlannerPage() {
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
-  // 1. Initial Load from Railway PostgreSQL
-  const loadLayout = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const res = await fetch('/api/layout');
-      if (res.ok) {
+  // 1. Initial load from PostgreSQL
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/layout')
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
         const data = await res.json();
+        if (cancelled) return;
         setTables(data.tables || []);
         setGuests(data.guests || []);
         setGroups(data.groups || []);
-      }
-    } catch (error) {
-      console.error('Error loading layout:', error);
-    } finally {
-      setIsLoading(false);
-    }
+      })
+      .catch((error) => console.error('Error loading layout:', error))
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  useEffect(() => {
-    loadLayout();
-  }, [loadLayout]);
 
   // 2. Save Progress to PostgreSQL
   const handleSaveProgress = async () => {
@@ -94,7 +93,7 @@ export default function PlannerPage() {
       });
 
       const rawText = await res.text();
-      let data: any = {};
+      let data: { success?: boolean; error?: string } = {};
       try {
         data = JSON.parse(rawText);
       } catch {
@@ -107,9 +106,9 @@ export default function PlannerPage() {
       } else {
         alert(`Error al guardar: ${data.error || 'Error desconocido'}`);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error saving:', error);
-      alert(`Error de conexión al guardar: ${error?.message || error}`);
+      alert(`Error de conexión al guardar: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setIsSaving(false);
     }

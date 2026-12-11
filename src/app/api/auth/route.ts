@@ -1,36 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getIronSession } from 'iron-session';
-import { cookies } from 'next/headers';
-import { sessionOptions, SessionData, defaultSession } from '@/lib/session';
+import { getSession, verifyPassword } from '@/lib/auth';
+import { getClientIp } from '@/lib/client-ip';
+import { loginLimiter } from '@/lib/rate-limit';
+import { loginSchema, parseJsonBody } from '@/lib/validation';
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+  const session = await getSession();
   return NextResponse.json({ isLoggedIn: Boolean(session.isLoggedIn) });
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const { password } = await request.json();
-    const correctPassword = process.env.AUTH_PASSWORD || 'REDACTED_OLD_PASSWORD';
+  const key = `login:${getClientIp(request.headers)}`;
 
-    if (password === correctPassword) {
-      const cookieStore = await cookies();
-      const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
-      session.isLoggedIn = true;
-      await session.save();
-      return NextResponse.json({ success: true });
-    }
-
-    return NextResponse.json({ success: false, error: 'Contraseña incorrecta' }, { status: 401 });
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Error al procesar login' }, { status: 500 });
+  const status = await loginLimiter.check(key);
+  if (!status.allowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many login attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(status.retryAfterSec) } }
+    );
   }
+
+  const body = await parseJsonBody(request, loginSchema);
+  if (body.issues) {
+    return NextResponse.json(
+      { success: false, error: 'Invalid request', issues: body.issues },
+      { status: 400 }
+    );
+  }
+
+  const result = verifyPassword(body.data.password);
+
+  if (result === 'not_configured') {
+    console.error('Private login is disabled: AUTH_PASSWORD is not set.');
+    return NextResponse.json(
+      { success: false, error: 'Private login is not configured on this server.' },
+      { status: 503 }
+    );
+  }
+
+  if (result === 'invalid') {
+    await loginLimiter.hit(key);
+    return NextResponse.json({ success: false, error: 'Incorrect password' }, { status: 401 });
+  }
+
+  await loginLimiter.reset(key);
+  const session = await getSession();
+  session.isLoggedIn = true;
+  await session.save();
+  return NextResponse.json({ success: true });
 }
 
 export async function DELETE() {
-  const cookieStore = await cookies();
-  const session = await getIronSession<SessionData>(cookieStore, sessionOptions);
+  const session = await getSession();
   session.destroy();
   return NextResponse.json({ success: true });
 }
