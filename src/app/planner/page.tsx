@@ -9,6 +9,7 @@ import {
   useSensor,
   useSensors,
   pointerWithin,
+  getClientRect,
 } from '@dnd-kit/core';
 import { TableData, GuestData, GroupData } from '@/types';
 import { Canvas } from '@/components/Canvas';
@@ -29,6 +30,14 @@ import { LogOut, Sparkles, Loader2, RotateCcw, Monitor, X } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useRouter } from 'next/navigation';
+
+/**
+ * Chairs are positioned with an SVG transform on the droppable element itself.
+ * dnd-kit's default droppable measurement removes an element's own transform,
+ * which stacked every chair at its table's origin, so drops never hit.
+ * Measure droppables by their real on-screen rect instead.
+ */
+const DND_MEASURING = { droppable: { measure: getClientRect } };
 
 export default function PlannerPage() {
   const router = useRouter();
@@ -348,6 +357,7 @@ export default function PlannerPage() {
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
+      measuring={DND_MEASURING}
       onDragEnd={handleDragEnd}
     >
       <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-100">
