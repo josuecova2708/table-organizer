@@ -44,3 +44,15 @@ export function computeStats(tables: TableData[], guests: GuestData[]): PlannerS
   const seated = guests.filter((g) => g.tableId !== null).length;
   return { tables: tables.length, totalGuests: guests.length, seated, toBeSeated: guests.length - seated };
 }
+
+/**
+ * Largest zoom (in 0.05 steps, between 0.5 and 1) at which a plan of
+ * `content` size fits inside `viewport`.
+ */
+export function fitZoom(
+  viewport: { width: number; height: number },
+  content: { width: number; height: number }
+): number {
+  const ratio = Math.min(viewport.width / content.width, viewport.height / content.height);
+  return Math.min(1, Math.max(0.5, Math.floor(ratio * 20) / 20));
+}

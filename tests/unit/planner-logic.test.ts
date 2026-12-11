@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assignGuestToSeat,
   computeStats,
+  fitZoom,
   releaseTableGuests,
   removeGroupFromGuests,
   unassignGuest,
@@ -61,5 +62,21 @@ describe('computeStats', () => {
     const guests = [guest('a', 't1', 0), guest('b', 't2', 0), guest('c'), guest('d'), guest('e')];
 
     expect(computeStats(tables, guests)).toEqual({ tables: 2, totalGuests: 5, seated: 2, toBeSeated: 3 });
+  });
+});
+
+describe('fitZoom', () => {
+  const plan = { width: 1000, height: 800 };
+
+  it('never zooms in past 100%', () => {
+    expect(fitZoom({ width: 2000, height: 2000 }, plan)).toBe(1);
+  });
+
+  it('rounds down to 5% steps so the plan fits', () => {
+    expect(fitZoom({ width: 896, height: 779 }, plan)).toBe(0.85);
+  });
+
+  it('never goes below 50%', () => {
+    expect(fitZoom({ width: 100, height: 100 }, plan)).toBe(0.5);
   });
 });

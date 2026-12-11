@@ -17,8 +17,10 @@ import { RightPanel } from '@/components/RightPanel';
 import { StatsBar } from '@/components/StatsBar';
 import { SeatAssignModal } from '@/components/SeatAssignModal';
 import { exportToPDF } from '@/lib/export-pdf';
+import { DEMO_PLAN_SIZE } from '@/lib/demo-config';
 import {
   assignGuestToSeat,
+  fitZoom,
   releaseTableGuests,
   removeGroupFromGuests,
   unassignGuest,
@@ -96,6 +98,11 @@ export default function PlannerPage() {
         setGuests(data.guests || []);
         setGroups(data.groups || []);
         setMode(data.mode ?? null);
+        if (data.mode === 'demo') {
+          // Show the whole sample plan: window minus side panels (224 + 320px) and header/banner/footer bars.
+          const viewport = { width: window.innerWidth - 544, height: window.innerHeight - 125 };
+          setZoom(fitZoom(viewport, DEMO_PLAN_SIZE));
+        }
       })
       .catch((error) => console.error('Error loading layout:', error))
       .finally(() => {

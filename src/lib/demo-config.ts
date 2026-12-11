@@ -25,5 +25,8 @@ export function getDemoConfig(env: NodeJS.ProcessEnv = process.env): DemoConfig 
   };
 }
 
+/** Canvas area (in plan units) the seeded demo layout occupies. */
+export const DEMO_PLAN_SIZE = { width: 1060, height: 910 } as const;
+
 /** Size limits for a demo save, so nobody fills the database through the demo. */
 export const DEMO_LAYOUT_LIMITS = { tables: 15, guests: 150, groups: 10 } as const;

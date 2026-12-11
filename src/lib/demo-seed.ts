@@ -12,13 +12,17 @@ const GROUPS = [
 
 type GroupId = (typeof GROUPS)[number]['id'];
 
+/**
+ * Positions are the top-left of each table's render box. They keep the whole
+ * plan within DEMO_PLAN_SIZE so the planner can zoom it to fit on load.
+ */
 const TABLES: { id: string; name: string; type: TableType; seats: number; x: number; y: number }[] = [
-  { id: 'demo-table-head', name: 'Head table', type: 'RECTANGULAR', seats: 8, x: 620, y: 150 },
-  { id: 'demo-table-1', name: 'Table 1', type: 'ROUND', seats: 10, x: 300, y: 420 },
-  { id: 'demo-table-2', name: 'Table 2', type: 'ROUND', seats: 10, x: 620, y: 460 },
-  { id: 'demo-table-3', name: 'Table 3', type: 'ROUND', seats: 10, x: 940, y: 420 },
-  { id: 'demo-table-4', name: 'Table 4', type: 'ROUND', seats: 8, x: 460, y: 760 },
-  { id: 'demo-table-5', name: 'Table 5', type: 'RECTANGULAR', seats: 8, x: 820, y: 780 },
+  { id: 'demo-table-head', name: 'Head table', type: 'RECTANGULAR', seats: 8, x: 329, y: 0 },
+  { id: 'demo-table-1', name: 'Table 1', type: 'ROUND', seats: 8, x: 4, y: 239 },
+  { id: 'demo-table-2', name: 'Table 2', type: 'ROUND', seats: 8, x: 359, y: 239 },
+  { id: 'demo-table-3', name: 'Table 3', type: 'ROUND', seats: 8, x: 714, y: 239 },
+  { id: 'demo-table-4', name: 'Table 4', type: 'ROUND', seats: 8, x: 179, y: 565 },
+  { id: 'demo-table-5', name: 'Table 5', type: 'RECTANGULAR', seats: 8, x: 509, y: 609 },
 ];
 
 /** [name, group, table?, seat?] */
