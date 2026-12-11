@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, verifyPassword } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
-import { loginLimiter } from '@/lib/rate-limit';
+import { loginLimiter } from '@/lib/limiters';
 import { loginSchema, parseJsonBody } from '@/lib/validation';
 
 export async function GET() {

@@ -26,7 +26,7 @@ interface Bucket {
 
 /**
  * In-memory limiter. On serverless platforms each instance keeps its own map,
- * so this is best-effort only; the Postgres-backed limiter replaces it.
+ * so the app uses the Postgres-backed limiter instead; this one backs unit tests.
  */
 export function createMemoryRateLimiter(
   { limit, windowMs }: RateLimitConfig,
@@ -60,13 +60,3 @@ export function createMemoryRateLimiter(
     },
   };
 }
-
-const globalForLimiter = globalThis as unknown as { loginLimiter?: RateLimiter };
-
-/** 5 failed login attempts per IP per 15 minutes. */
-export const LOGIN_RATE_LIMIT: RateLimitConfig = { limit: 5, windowMs: 15 * 60 * 1000 };
-
-export const loginLimiter: RateLimiter =
-  globalForLimiter.loginLimiter ?? createMemoryRateLimiter(LOGIN_RATE_LIMIT);
-
-globalForLimiter.loginLimiter = loginLimiter;
