@@ -2,7 +2,8 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getIronSession, type IronSession } from 'iron-session';
-import { getSessionOptions, type SessionData } from '@/lib/session';
+import { prisma } from '@/lib/prisma';
+import { getSessionOptions, type SessionData, type WorkspaceMode } from '@/lib/session';
 
 export type PasswordCheck = 'ok' | 'invalid' | 'not_configured';
 
@@ -25,15 +26,37 @@ export async function getSession(): Promise<IronSession<SessionData>> {
   return getIronSession<SessionData>(await cookies(), getSessionOptions());
 }
 
-export type SessionResult =
-  | { session: IronSession<SessionData>; response?: never }
-  | { session?: never; response: NextResponse };
+export interface WorkspaceContext {
+  session: IronSession<SessionData>;
+  workspaceId: string;
+  mode: WorkspaceMode;
+}
 
-/** For route handlers: returns the session, or a 401 response to send back. */
-export async function requireSession(): Promise<SessionResult> {
+export type WorkspaceResult =
+  | { context: WorkspaceContext; response?: never }
+  | { context?: never; response: NextResponse };
+
+const unauthorized = (error: string) => NextResponse.json({ error }, { status: 401 });
+
+/**
+ * For route handlers: resolves the session's workspace, or returns a 401 to
+ * send back. Every data query must use the returned workspaceId and nothing
+ * from the request body. A demo workspace that was cleaned up or recycled
+ * yields `demo_expired`, and the stale session is cleared.
+ */
+export async function requireWorkspace(): Promise<WorkspaceResult> {
   const session = await getSession();
-  if (!session.isLoggedIn) {
-    return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  const { workspaceId, mode } = session;
+  if (!session.isLoggedIn || !workspaceId || !mode) return { response: unauthorized('Unauthorized') };
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { isDemo: true },
+  });
+  if (!workspace || workspace.isDemo !== (mode === 'demo')) {
+    session.destroy();
+    return { response: unauthorized(mode === 'demo' ? 'demo_expired' : 'Unauthorized') };
   }
-  return { session };
+
+  return { context: { session, workspaceId, mode } };
 }

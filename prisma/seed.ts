@@ -1,85 +1,40 @@
 import { PrismaClient } from '@prisma/client';
+import { seedDemoWorkspace, DEMO_SEED_COUNTS } from '../src/lib/demo-seed';
 
 const prisma = new PrismaClient();
 
+const PRIVATE_WORKSPACE_ID = 'private';
+const SAMPLE_DEMO_ID = 'demo-sample';
+
+/**
+ * Idempotent seed:
+ * - ensures the (empty) private workspace exists, without touching its data;
+ * - (re)creates one sample demo workspace for local development.
+ * All guest names are invented.
+ */
 async function main() {
-  console.log('Seeding initial wedding tables & groups...');
-
-  // Create default groups
-  const groupNovia = await prisma.group.upsert({
-    where: { name: 'Familia Novia' },
+  await prisma.workspace.upsert({
+    where: { id: PRIVATE_WORKSPACE_ID },
     update: {},
-    create: { name: 'Familia Novia', color: '#EC4899' },
+    create: { id: PRIVATE_WORKSPACE_ID, name: 'Private workspace', isDemo: false },
   });
 
-  const groupNovio = await prisma.group.upsert({
-    where: { name: 'Familia Novio' },
-    update: {},
-    create: { name: 'Familia Novio', color: '#3B82F6' },
+  await prisma.workspace.upsert({
+    where: { id: SAMPLE_DEMO_ID },
+    update: { createdAt: new Date() },
+    create: { id: SAMPLE_DEMO_ID, name: 'Sample demo workspace', isDemo: true },
   });
+  await prisma.$transaction((tx) => seedDemoWorkspace(tx, SAMPLE_DEMO_ID));
 
-  const groupAmigos = await prisma.group.upsert({
-    where: { name: 'Amigos' },
-    update: {},
-    create: { name: 'Amigos', color: '#10B981' },
-  });
-
-  // Create 2 initial tables matching the reference design
-  const table1 = await prisma.table.create({
-    data: {
-      name: 'Mesa 1',
-      type: 'ROUND',
-      seats: 10,
-      x: 380,
-      y: 260,
-    },
-  });
-
-  const table2 = await prisma.table.create({
-    data: {
-      name: 'Mesa 2',
-      type: 'ROUND',
-      seats: 10,
-      x: 780,
-      y: 260,
-    },
-  });
-
-  // Create sample guests
-  const sampleGuests = [
-    { name: 'ALEX MORGAN', tableId: table1.id, seatIndex: 9, groupId: groupNovio.id },
-    { name: 'JAMIE MORGAN', tableId: table1.id, seatIndex: 0, groupId: groupNovio.id },
-    { name: 'SAM MORGAN', tableId: table1.id, seatIndex: 1, groupId: groupNovio.id },
-    { name: 'RILEY QUINN', groupId: groupNovia.id },
-    { name: 'CASEY', groupId: groupAmigos.id },
-    { name: 'AUNT TAYLOR', groupId: groupNovia.id },
-    { name: 'MARTHA ELLIS', groupId: groupNovia.id },
-    { name: 'DREW PARKER', groupId: groupAmigos.id },
-    { name: 'DANA PARKER', groupId: groupAmigos.id },
-    { name: 'PAT PARKER', groupId: groupNovia.id },
-    { name: 'WILL PARKER', groupId: groupNovio.id },
-    { name: 'DORIS LANE', groupId: groupNovia.id },
-  ];
-
-  for (const g of sampleGuests) {
-    await prisma.guest.create({
-      data: {
-        name: g.name,
-        tableId: g.tableId || null,
-        seatIndex: g.seatIndex ?? null,
-        groupId: g.groupId || null,
-      },
-    });
-  }
-
-  console.log('Seeding complete!');
+  console.log(
+    `Seeded private workspace and sample demo (${DEMO_SEED_COUNTS.guests} guests, ` +
+      `${DEMO_SEED_COUNTS.tables} tables, ${DEMO_SEED_COUNTS.groups} groups).`
+  );
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
+  .catch((error) => {
+    console.error(error);
     process.exit(1);
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .finally(() => prisma.$disconnect());

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DEMO_LAYOUT_LIMITS } from '@/lib/demo-config';
+import type { WorkspaceMode } from '@/lib/session';
 
 /** Client-generated ids: legacy `table-<ts>` style, cuid or UUID. */
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Invalid id');
@@ -46,6 +48,10 @@ function noDuplicateIds(items: { id: string }[]): boolean {
   return new Set(items.map((item) => item.id)).size === items.length;
 }
 
+function noDuplicateNames(items: { name: string }[]): boolean {
+  return new Set(items.map((item) => item.name)).size === items.length;
+}
+
 export function createLayoutSchema(limits: { tables: number; guests: number; groups: number }) {
   return z.object({
     tables: z
@@ -59,11 +65,18 @@ export function createLayoutSchema(limits: { tables: number; guests: number; gro
     groups: z
       .array(groupSchema)
       .max(limits.groups, `At most ${limits.groups} groups`)
-      .refine(noDuplicateIds, 'Duplicate group ids'),
+      .refine(noDuplicateIds, 'Duplicate group ids')
+      .refine(noDuplicateNames, 'Group names must be unique'),
   });
 }
 
 export const layoutSchema = createLayoutSchema(LAYOUT_LIMITS);
+const demoLayoutSchema = createLayoutSchema(DEMO_LAYOUT_LIMITS);
+
+/** Demo workspaces get tighter size limits than the private one. */
+export function layoutSchemaFor(mode: WorkspaceMode) {
+  return mode === 'demo' ? demoLayoutSchema : layoutSchema;
+}
 
 export type LayoutInput = z.infer<typeof layoutSchema>;
 

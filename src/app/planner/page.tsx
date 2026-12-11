@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -17,7 +17,7 @@ import { RightPanel } from '@/components/RightPanel';
 import { StatsBar } from '@/components/StatsBar';
 import { SeatAssignModal } from '@/components/SeatAssignModal';
 import { exportToPDF } from '@/lib/export-pdf';
-import { LogOut, Sparkles, Loader2 } from 'lucide-react';
+import { LogOut, Sparkles, Loader2, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function PlannerPage() {
@@ -28,6 +28,9 @@ export default function PlannerPage() {
   const [guests, setGuests] = useState<GuestData[]>([]);
   const [groups, setGroups] = useState<GroupData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [mode, setMode] = useState<'private' | 'demo' | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [isResetting, setIsResetting] = useState(false);
 
   // UI Control States
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -60,17 +63,29 @@ export default function PlannerPage() {
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
-  // 1. Initial load from PostgreSQL
+  // A 401 means the session ended or the demo workspace was cleaned up.
+  const handleUnauthorized = useCallback(
+    async (res: Response) => {
+      const data = await res.json().catch(() => ({}));
+      router.replace(data?.error === 'demo_expired' ? '/?demo=expired' : '/login');
+    },
+    [router]
+  );
+
+  // 1. Load the layout (again after a demo reset)
   useEffect(() => {
     let cancelled = false;
     fetch('/api/layout')
       .then(async (res) => {
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        if (res.status === 401) return handleUnauthorized(res);
+        if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
         setTables(data.tables || []);
         setGuests(data.guests || []);
         setGroups(data.groups || []);
+        setMode(data.mode ?? null);
       })
       .catch((error) => console.error('Error loading layout:', error))
       .finally(() => {
@@ -79,7 +94,7 @@ export default function PlannerPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey, handleUnauthorized]);
 
   // 2. Save Progress to PostgreSQL
   const handleSaveProgress = async () => {
@@ -92,8 +107,10 @@ export default function PlannerPage() {
         body: JSON.stringify({ tables, guests, groups }),
       });
 
+      if (res.status === 401) return handleUnauthorized(res);
+
       const rawText = await res.text();
-      let data: { success?: boolean; error?: string } = {};
+      let data: { success?: boolean; error?: string; issues?: { message: string }[] } = {};
       try {
         data = JSON.parse(rawText);
       } catch {
@@ -104,7 +121,8 @@ export default function PlannerPage() {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
-        alert(`Error al guardar: ${data.error || 'Error desconocido'}`);
+        const detail = data.issues?.[0]?.message;
+        alert(`Error al guardar: ${detail || data.error || 'Error desconocido'}`);
       }
     } catch (error) {
       console.error('Error saving:', error);
@@ -127,18 +145,37 @@ export default function PlannerPage() {
     }
   };
 
-  // 4. Logout
+  // 4. Logout (or leave the demo)
   const handleLogout = async () => {
     await fetch('/api/auth', { method: 'DELETE' });
-    router.push('/login');
+    router.push(mode === 'demo' ? '/' : '/login');
     router.refresh();
+  };
+
+  // 5. Reset the demo workspace to the sample data
+  const handleResetDemo = async () => {
+    if (!confirm('Reset the demo? Your changes will be replaced with the sample data.')) return;
+    setIsResetting(true);
+    try {
+      const res = await fetch('/api/demo/reset', { method: 'POST' });
+      if (res.status === 401) return handleUnauthorized(res);
+      if (!res.ok) {
+        alert('Could not reset the demo. Please try again.');
+        return;
+      }
+      setSelectedTableId(null);
+      setIsLoading(true);
+      setReloadKey((key) => key + 1);
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   // --- Table Operations ---
   const handleAddRoundTable = () => {
     const newNumber = tables.length + 1;
     const newTable: TableData = {
-      id: `table-round-${Date.now()}`,
+      id: crypto.randomUUID(),
       name: `Mesa ${newNumber}`,
       type: 'ROUND',
       seats: 10,
@@ -153,7 +190,7 @@ export default function PlannerPage() {
   const handleAddRectTable = () => {
     const newNumber = tables.length + 1;
     const newTable: TableData = {
-      id: `table-rect-${Date.now()}`,
+      id: crypto.randomUUID(),
       name: `Mesa ${newNumber}`,
       type: 'RECTANGULAR',
       seats: 8,
@@ -174,7 +211,7 @@ export default function PlannerPage() {
   const handleDuplicateTable = (table: TableData) => {
     const duplicated: TableData = {
       ...table,
-      id: `table-${Date.now()}`,
+      id: crypto.randomUUID(),
       name: `${table.name} (Copia)`,
       x: table.x + 60,
       y: table.y + 60,
@@ -198,7 +235,7 @@ export default function PlannerPage() {
   // --- Guest Operations ---
   const handleAddGuest = (name: string, groupId?: string) => {
     const newGuest: GuestData = {
-      id: `guest-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: crypto.randomUUID(),
       name,
       order: guests.length,
       groupId: groupId && groupId.trim() ? groupId : null,
@@ -214,7 +251,7 @@ export default function PlannerPage() {
     const selectedGroup = groups.find((g) => g.id === safeGroupId) || null;
     const startIndex = guests.length;
     const newGuests: GuestData[] = names.map((name, i) => ({
-      id: `guest-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      id: crypto.randomUUID(),
       name,
       order: startIndex + i,
       groupId: safeGroupId,
@@ -256,7 +293,7 @@ export default function PlannerPage() {
   // --- Group Operations ---
   const handleAddGroup = (name: string, color: string) => {
     const newGroup: GroupData = {
-      id: `group-${Date.now()}`,
+      id: crypto.randomUUID(),
       name,
       color,
     };
@@ -336,10 +373,27 @@ export default function PlannerPage() {
               className="text-xs font-semibold text-slate-500 hover:text-red-600 flex items-center gap-1.5 px-2.5 py-1 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Salir
+              {mode === 'demo' ? 'Exit demo' : 'Salir'}
             </button>
           </div>
         </header>
+
+        {mode === 'demo' && (
+          <div
+            role="status"
+            className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-amber-900 shrink-0 z-10"
+          >
+            <span className="font-semibold">You&apos;re in demo mode — changes reset daily.</span>
+            <button
+              onClick={handleResetDemo}
+              disabled={isResetting}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300 bg-white hover:bg-amber-100 disabled:opacity-50 font-semibold transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              {isResetting ? 'Resetting…' : 'Reset demo'}
+            </button>
+          </div>
+        )}
 
         {/* Main Work Area: LeftPanel + Interactive Canvas + RightPanel */}
         <div className="flex-1 flex overflow-hidden relative">

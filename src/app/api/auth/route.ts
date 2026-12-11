@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, verifyPassword } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
+import { prisma } from '@/lib/prisma';
+import { PRIVATE_WORKSPACE_ID } from '@/lib/session';
 import { loginLimiter } from '@/lib/limiters';
 import { loginSchema, parseJsonBody } from '@/lib/validation';
 
 export async function GET() {
   const session = await getSession();
-  return NextResponse.json({ isLoggedIn: Boolean(session.isLoggedIn) });
+  return NextResponse.json({
+    isLoggedIn: Boolean(session.isLoggedIn),
+    mode: session.isLoggedIn ? (session.mode ?? null) : null,
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -44,8 +49,18 @@ export async function POST(request: NextRequest) {
   }
 
   await loginLimiter.reset(key);
+
+  // The migration creates this row; upsert keeps a fresh database working too.
+  await prisma.workspace.upsert({
+    where: { id: PRIVATE_WORKSPACE_ID },
+    update: {},
+    create: { id: PRIVATE_WORKSPACE_ID, name: 'Private workspace', isDemo: false },
+  });
+
   const session = await getSession();
   session.isLoggedIn = true;
+  session.workspaceId = PRIVATE_WORKSPACE_ID;
+  session.mode = 'private';
   await session.save();
   return NextResponse.json({ success: true });
 }

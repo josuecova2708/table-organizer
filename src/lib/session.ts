@@ -1,8 +1,16 @@
 import type { SessionOptions } from 'iron-session';
 
+export type WorkspaceMode = 'private' | 'demo';
+
 export interface SessionData {
   isLoggedIn: boolean;
+  /** Workspace every API query is scoped to. */
+  workspaceId?: string;
+  mode?: WorkspaceMode;
 }
+
+/** Fixed id of the single private workspace (created by the 1_workspaces migration). */
+export const PRIVATE_WORKSPACE_ID = 'private';
 
 export const defaultSession: SessionData = {
   isLoggedIn: false,
