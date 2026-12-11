@@ -1,18 +1,16 @@
-import { createHash, timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { safeEqual } from '@/lib/password';
 import { getDemoConfig } from '@/lib/demo-config';
 import { cleanupExpiredDemos } from '@/lib/demo';
 import { pruneRateLimitBuckets } from '@/lib/rate-limit-postgres';
-
-const sha256 = (value: string) => createHash('sha256').update(value, 'utf8').digest();
 
 /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`. */
 function isAuthorized(request: NextRequest): boolean | 'not_configured' {
   const secret = process.env.CRON_SECRET;
   if (!secret) return 'not_configured';
   const header = request.headers.get('authorization') ?? '';
-  return timingSafeEqual(sha256(header), sha256(`Bearer ${secret}`));
+  return safeEqual(header, `Bearer ${secret}`);
 }
 
 /** Daily: deletes demo workspaces older than 24h and stale rate-limit counters. */

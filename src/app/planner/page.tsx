@@ -17,6 +17,12 @@ import { RightPanel } from '@/components/RightPanel';
 import { StatsBar } from '@/components/StatsBar';
 import { SeatAssignModal } from '@/components/SeatAssignModal';
 import { exportToPDF } from '@/lib/export-pdf';
+import {
+  assignGuestToSeat,
+  releaseTableGuests,
+  removeGroupFromGuests,
+  unassignGuest,
+} from '@/lib/planner-logic';
 import { LogOut, Sparkles, Loader2, RotateCcw, Monitor, X } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -226,11 +232,7 @@ export default function PlannerPage() {
 
   const handleDeleteTable = (tableId: string) => {
     if (confirm(t.planner.confirmDeleteTable)) {
-      setGuests((prev) =>
-        prev.map((g) =>
-          g.tableId === tableId ? { ...g, tableId: null, seatIndex: null } : g
-        )
-      );
+      setGuests((prev) => releaseTableGuests(prev, tableId));
       setTables((prev) => prev.filter((t) => t.id !== tableId));
       if (selectedTableId === tableId) setSelectedTableId(null);
     }
@@ -271,27 +273,11 @@ export default function PlannerPage() {
   };
 
   const handleUnassignGuest = (guestId: string) => {
-    setGuests((prev) =>
-      prev.map((g) =>
-        g.id === guestId ? { ...g, tableId: null, seatIndex: null } : g
-      )
-    );
+    setGuests((prev) => unassignGuest(prev, guestId));
   };
 
   const handleAssignGuestToSeat = (guestId: string, tableId: string, seatIndex: number) => {
-    setGuests((prev) =>
-      prev.map((g) => {
-        // If someone else is sitting here, unassign them
-        if (g.tableId === tableId && g.seatIndex === seatIndex) {
-          return { ...g, tableId: null, seatIndex: null };
-        }
-        // Assign this guest
-        if (g.id === guestId) {
-          return { ...g, tableId, seatIndex };
-        }
-        return g;
-      })
-    );
+    setGuests((prev) => assignGuestToSeat(prev, guestId, tableId, seatIndex));
   };
 
   // --- Group Operations ---
@@ -306,11 +292,7 @@ export default function PlannerPage() {
 
   const handleDeleteGroup = (groupId: string) => {
     setGroups((prev) => prev.filter((g) => g.id !== groupId));
-    setGuests((prev) =>
-      prev.map((g) =>
-        g.groupId === groupId ? { ...g, groupId: null, group: null } : g
-      )
-    );
+    setGuests((prev) => removeGroupFromGuests(prev, groupId));
   };
 
   // --- Seat Click Handler (Open Assignment Modal) ---

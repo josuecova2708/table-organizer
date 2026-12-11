@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { TableData, GuestData } from '@/types';
+import { computeStats } from '@/lib/planner-logic';
 import { useI18n } from '@/i18n/I18nProvider';
 
 interface StatsBarProps {
@@ -11,9 +12,7 @@ interface StatsBarProps {
 
 export function StatsBar({ tables, guests }: StatsBarProps) {
   const { t } = useI18n();
-  const totalGuests = guests.length;
-  const seatedGuests = guests.filter((g) => g.tableId !== null).length;
-  const toBeSeated = totalGuests - seatedGuests;
+  const { totalGuests, seated: seatedGuests, toBeSeated } = computeStats(tables, guests);
 
   return (
     <footer className="h-10 bg-white border-t border-slate-200 px-6 flex items-center justify-center gap-8 text-xs font-medium text-slate-600 shadow-xs z-20 select-none">
