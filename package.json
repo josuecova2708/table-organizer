@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "admin:reset-password": "dotenv -e .env.local -- tsx scripts/reset-password.ts"
+    "admin:reset-password": "dotenv -e .env.local -- tsx scripts/reset-password.ts",
+    "admin:claim-private": "dotenv -e .env.local -- tsx scripts/claim-private.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

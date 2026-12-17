@@ -29,3 +29,18 @@ export function nextFromLocation(fallback = '/events'): string {
   if (typeof window === 'undefined') return fallback;
   return safeNextPath(new URLSearchParams(window.location.search).get('next'), fallback);
 }
+
+/**
+ * After logging in or signing up: with `?claim=1` (coming from "Save my plan"
+ * in the demo), the visitor's demo becomes an event of the account and opens;
+ * otherwise go to `?next=` or the events list.
+ */
+export async function destinationAfterSignIn(eventName: string): Promise<string> {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('claim') === '1') {
+    const { status, data } = await postJson<{ id?: string }>('/api/events/claim-demo', { name: eventName });
+    if (status === 200 && data.id) return `/events/${data.id}`;
+    return '/events';
+  }
+  return nextFromLocation();
+}

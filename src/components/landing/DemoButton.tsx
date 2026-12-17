@@ -18,7 +18,7 @@ export function DemoButton() {
       const res = await fetch('/api/demo', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        router.push('/planner');
+        router.push('/demo');
         return;
       }
       setError(res.status === 429 && data.error ? data.error : t.landing.demoError);

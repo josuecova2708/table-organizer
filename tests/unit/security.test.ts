@@ -4,6 +4,8 @@ import { readSessionSecret } from '@/lib/session';
 import { createMemoryRateLimiter } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/client-ip';
 import { getDemoConfig } from '@/lib/demo-config';
+import { safeNextPath } from '@/lib/auth-client';
+import { getAccountLimits } from '@/lib/validation';
 
 describe('password hashing', () => {
   it('verifies the right password and rejects a wrong one', async () => {
@@ -77,6 +79,27 @@ describe('getDemoConfig', () => {
     expect(getDemoConfig({ DEMO_MAX_PER_IP: 'abc', DEMO_MAX_ACTIVE: '-1' } as unknown as NodeJS.ProcessEnv)).toMatchObject({
       maxPerIp: 3,
       maxActive: 300,
+    });
+  });
+});
+
+describe('safeNextPath', () => {
+  it('only follows same-site paths after signing in', () => {
+    expect(safeNextPath('/events/abc')).toBe('/events/abc');
+    expect(safeNextPath('https://evil.example')).toBe('/events');
+    expect(safeNextPath('//evil.example')).toBe('/events');
+    expect(safeNextPath('/\\evil.example')).toBe('/events');
+    expect(safeNextPath(null)).toBe('/events');
+  });
+});
+
+describe('getAccountLimits', () => {
+  it('reads positive integer overrides and falls back otherwise', () => {
+    expect(getAccountLimits({ ACCOUNT_MAX_EVENTS: '5', ACCOUNT_MAX_GUESTS: '0' } as unknown as NodeJS.ProcessEnv)).toEqual({
+      tables: 100,
+      guests: 1000,
+      groups: 30,
+      events: 5,
     });
   });
 });

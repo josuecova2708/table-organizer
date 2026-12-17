@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Heart, Lock, MousePointerClick, Palette, FileDown, Info } from 'lucide-react';
+import { Heart, Lock, MousePointerClick, Palette, FileDown, Info, CalendarHeart } from 'lucide-react';
+import { getSession } from '@/lib/auth';
 import { getDictionary } from '@/i18n/server';
 import { REPO_URL } from '@/lib/site';
 import { DemoButton } from '@/components/landing/DemoButton';
@@ -23,6 +24,8 @@ export default async function LandingPage({
 }) {
   const t = await getDictionary();
   const { demo } = await searchParams;
+  // Only the cookie is read here; the events page checks the account for real.
+  const signedIn = Boolean((await getSession()).userId);
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-rose-50/60 via-white to-slate-50 flex flex-col">
@@ -68,11 +71,11 @@ export default async function LandingPage({
             <p className="text-xs text-slate-500">{t.landing.noSignup}</p>
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-sm">
               <Link
-                href="/login"
+                href={signedIn ? '/events' : '/login'}
                 className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-slate-900"
               >
-                <Lock className="w-3.5 h-3.5" />
-                {t.landing.privateLogin}
+                {signedIn ? <CalendarHeart className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                {signedIn ? t.landing.myEvents : t.landing.privateLogin}
               </Link>
               <a
                 href={REPO_URL}
@@ -102,6 +105,11 @@ export default async function LandingPage({
           })}
         </section>
       </main>
+      <footer className="w-full max-w-6xl mx-auto px-6 py-8 text-xs text-slate-400">
+        <Link href="/privacy" className="hover:text-slate-700">
+          {t.landing.privacy}
+        </Link>
+      </footer>
     </div>
   );
 }

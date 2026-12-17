@@ -25,6 +25,7 @@ export default defineConfig({
       CRON_SECRET: 'integration-test-cron-secret',
       DEMO_MAX_PER_IP: '3',
       DEMO_MAX_ACTIVE: '4',
+      ACCOUNT_MAX_EVENTS: '3',
     },
   },
 });

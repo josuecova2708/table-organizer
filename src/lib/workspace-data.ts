@@ -35,6 +35,8 @@ export async function saveLayout(db: PrismaClient, workspaceId: string, input: L
 
   await db.$transaction(
     async (tx) => {
+      // Marks the event as recently edited (lists are sorted by it).
+      await tx.workspace.update({ where: { id: workspaceId }, data: { updatedAt: new Date() } });
       // Guests first: their composite foreign keys to tables/groups are NO ACTION.
       await tx.guest.deleteMany({ where: { workspaceId } });
       await tx.table.deleteMany({ where: { workspaceId } });

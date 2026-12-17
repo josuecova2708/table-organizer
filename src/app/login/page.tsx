@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AuthShell, Field, FormError, SubmitButton, linkClass } from '@/components/auth/AuthShell';
-import { nextFromLocation, postJson } from '@/lib/auth-client';
+import { destinationAfterSignIn, postJson } from '@/lib/auth-client';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       const { status } = await postJson('/api/auth/login', { email, password });
       if (status === 200) {
-        router.push(nextFromLocation());
+        router.push(await destinationAfterSignIn(t.events.defaultName));
         router.refresh();
         return;
       }

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AuthShell, Field, FormError, SubmitButton, linkClass } from '@/components/auth/AuthShell';
 import { RecoveryCodeNotice } from '@/components/auth/RecoveryCodeNotice';
-import { nextFromLocation, postJson } from '@/lib/auth-client';
+import { destinationAfterSignIn, postJson } from '@/lib/auth-client';
 import { PASSWORD_MIN } from '@/lib/validation';
 
 export default function SignupPage() {
@@ -43,8 +43,8 @@ export default function SignupPage() {
     setLoading(false);
   };
 
-  const finish = () => {
-    router.push(nextFromLocation());
+  const finish = async () => {
+    router.push(await destinationAfterSignIn(t.events.defaultName));
     router.refresh();
   };
 
