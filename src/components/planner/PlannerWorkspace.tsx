@@ -30,7 +30,7 @@ import {
   removeGroupFromGuests,
   unassignGuest,
 } from '@/lib/planner-logic';
-import { LogOut, Sparkles, Loader2, RotateCcw, Monitor, X, ArrowLeft, UserRound, Save } from 'lucide-react';
+import { LogOut, Sparkles, Loader2, RotateCcw, Eraser, Monitor, X, ArrowLeft, UserRound, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -81,6 +81,7 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
   const [isLoading, setIsLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [isResetting, setIsResetting] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
 
   // UI Control States
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -157,11 +158,11 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
     };
   }, [reloadKey, handleUnauthorized, layoutUrl]);
 
-  const postLayout = () =>
+  const postLayout = (layout: { tables: TableData[]; guests: GuestData[]; groups: GroupData[] } = { tables, guests, groups }) =>
     fetch(layoutUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tables, guests, groups }),
+      body: JSON.stringify(layout),
     });
 
   // 2. Save Progress to PostgreSQL
@@ -218,6 +219,9 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
 
   // 4b. Keep the demo: save it, then turn it into an event of the (new or existing) account
   const handleSaveDemoToAccount = async () => {
+    const typed = prompt(t.planner.eventNamePrompt, t.events.defaultName);
+    if (typed === null) return;
+    const eventName = typed.trim().slice(0, 100) || t.events.defaultName;
     setIsClaiming(true);
     try {
       const saved = await postLayout();
@@ -228,13 +232,13 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
       }
       const me = await fetch('/api/auth').then((res) => res.json()).catch(() => ({}));
       if (!me?.user) {
-        router.push('/signup?claim=1');
+        router.push(`/signup?${new URLSearchParams({ claim: '1', name: eventName })}`);
         return;
       }
       const res = await fetch('/api/events/claim-demo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: t.events.defaultName }),
+        body: JSON.stringify({ name: eventName }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.id) router.push(`/events/${data.id}`);
@@ -260,6 +264,27 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
       setReloadKey((key) => key + 1);
     } finally {
       setIsResetting(false);
+    }
+  };
+
+  // 5b. Empty the demo so the visitor can start their own plan (saved right away)
+  const handleClearDemo = async () => {
+    if (!confirm(t.planner.confirmClear)) return;
+    setIsClearing(true);
+    try {
+      const res = await postLayout({ tables: [], guests: [], groups: [] });
+      if (res.status === 401) return handleUnauthorized(res);
+      if (!res.ok) {
+        alert(t.planner.clearFailed);
+        return;
+      }
+      setSelectedTableId(null);
+      setTables([]);
+      setGuests([]);
+      setGroups([]);
+      setZoom(1);
+    } finally {
+      setIsClearing(false);
     }
   };
 
@@ -492,6 +517,15 @@ export function PlannerWorkspace({ source }: { source: PlannerSource }) {
             >
               <RotateCcw className="w-3 h-3" />
               {isResetting ? t.planner.resetting : t.planner.resetDemo}
+            </button>
+            <button
+              onClick={handleClearDemo}
+              disabled={isClearing}
+              data-testid="clear-demo"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300 bg-white hover:bg-amber-100 disabled:opacity-50 font-semibold transition-colors cursor-pointer"
+            >
+              <Eraser className="w-3 h-3" />
+              {isClearing ? t.planner.clearing : t.planner.clearDemo}
             </button>
             <button
               onClick={handleSaveDemoToAccount}
