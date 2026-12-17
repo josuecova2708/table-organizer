@@ -1,17 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireWorkspace } from '@/lib/auth';
+import { requireDemoWorkspace } from '@/lib/auth';
 import { resetDemoWorkspace } from '@/lib/demo';
 
 /** Restores the caller's own demo workspace to the sample data. */
 export async function POST() {
-  const auth = await requireWorkspace();
+  const auth = await requireDemoWorkspace();
   if (auth.response) return auth.response;
-  const { workspaceId, mode } = auth.context;
-
-  if (mode !== 'demo') {
-    return NextResponse.json({ error: 'Only demo workspaces can be reset' }, { status: 403 });
-  }
+  const { workspaceId } = auth.context;
 
   try {
     const reset = await resetDemoWorkspace(prisma, workspaceId);

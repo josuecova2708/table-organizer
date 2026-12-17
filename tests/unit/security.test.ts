@@ -1,19 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { verifyPassword } from '@/lib/password';
+import { generateRecoveryCode, hashSecret, normalizeRecoveryCode, verifySecret } from '@/lib/password';
 import { readSessionSecret } from '@/lib/session';
 import { createMemoryRateLimiter } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/client-ip';
 import { getDemoConfig } from '@/lib/demo-config';
 
-describe('verifyPassword', () => {
-  it('accepts the right password and rejects a wrong one', () => {
-    expect(verifyPassword('correct horse', 'correct horse')).toBe('ok');
-    expect(verifyPassword('correct hors', 'correct horse')).toBe('invalid');
+describe('password hashing', () => {
+  it('verifies the right password and rejects a wrong one', async () => {
+    const hash = await hashSecret('correct horse battery');
+    expect(hash).toMatch(/^scrypt\$32768\$8\$1\$[\w-]+\$[\w-]+$/);
+    expect(hash).not.toContain('correct horse');
+    expect(await verifySecret('correct horse battery', hash)).toBe(true);
+    expect(await verifySecret('correct horse batter', hash)).toBe(false);
   });
 
-  it('fails closed when no password is configured', () => {
-    expect(verifyPassword('anything', undefined)).toBe('not_configured');
-    expect(verifyPassword('', '')).toBe('not_configured');
+  it('salts every hash, so equal passwords hash differently', async () => {
+    const [a, b] = await Promise.all([hashSecret('same password'), hashSecret('same password')]);
+    expect(a).not.toBe(b);
+    expect(await verifySecret('same password', b)).toBe(true);
+  });
+
+  it('never matches a malformed hash', async () => {
+    for (const stored of ['', 'plain-text', 'scrypt$x$8$1$abc$def', 'bcrypt$1$2$3$abc$def', 'scrypt$32768$8$1$abc$']) {
+      expect(await verifySecret('anything', stored)).toBe(false);
+    }
+  });
+});
+
+describe('recovery codes', () => {
+  it('are random, readable and accepted however they are typed', () => {
+    const code = generateRecoveryCode();
+    expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){3}$/);
+    expect(generateRecoveryCode()).not.toBe(code);
+    expect(normalizeRecoveryCode(` ${code.toLowerCase().replaceAll('-', ' ')} `)).toBe(code.replaceAll('-', ''));
   });
 });
 

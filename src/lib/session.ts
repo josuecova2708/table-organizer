@@ -1,20 +1,20 @@
 import type { SessionOptions } from 'iron-session';
 
-export type WorkspaceMode = 'private' | 'demo';
+/** A workspace is either an account's event or an anonymous demo. */
+export type WorkspaceMode = 'account' | 'demo';
 
+/**
+ * Lives in one encrypted cookie. A visitor can hold a demo and an account at
+ * the same time, which is what lets a demo be saved into a new account.
+ */
 export interface SessionData {
-  isLoggedIn: boolean;
-  /** Workspace every API query is scoped to. */
-  workspaceId?: string;
-  mode?: WorkspaceMode;
+  /** Signed-in account. */
+  userId?: string;
+  /** Must equal User.sessionVersion; a password change or recovery bumps it, ending other sessions. */
+  sessionVersion?: number;
+  /** This visitor's demo workspace. */
+  demoWorkspaceId?: string;
 }
-
-/** Fixed id of the single private workspace (created by the 1_workspaces migration). */
-export const PRIVATE_WORKSPACE_ID = 'private';
-
-export const defaultSession: SessionData = {
-  isLoggedIn: false,
-};
 
 export const MIN_SECRET_LENGTH = 32;
 

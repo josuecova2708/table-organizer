@@ -46,7 +46,7 @@ describe('layout validation', () => {
 
   it('applies tighter limits in demo mode', () => {
     const tables = Array.from({ length: 16 }, (_, i) => ({ ...validLayout.tables[0], id: `t${i}` }));
-    expect(layoutSchemaFor('private').safeParse({ ...validLayout, tables }).success).toBe(true);
+    expect(layoutSchemaFor('account').safeParse({ ...validLayout, tables }).success).toBe(true);
     expect(layoutSchemaFor('demo').safeParse({ ...validLayout, tables }).success).toBe(false);
   });
 

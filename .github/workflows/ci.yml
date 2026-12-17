@@ -34,7 +34,6 @@ jobs:
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/table_organizer_test
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/table_organizer_test
       SESSION_SECRET: ci-only-session-secret-at-least-32-characters
-      AUTH_PASSWORD: ci-only-password
       CRON_SECRET: ci-only-cron-secret
       NEXT_TELEMETRY_DISABLED: '1'
 

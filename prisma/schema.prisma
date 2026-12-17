@@ -8,17 +8,50 @@ datasource db {
   directUrl = env("DIRECT_URL") // Neon direct connection (migrations)
 }
 
+/// A user account. Passwords and recovery codes are stored only as scrypt hashes.
+model User {
+  id               String            @id @default(cuid())
+  /// Stored trimmed and lower-cased.
+  email            String            @unique
+  passwordHash     String
+  recoveryCodeHash String
+  /// Bumped on password change or recovery; sessions carrying an older value are rejected.
+  sessionVersion   Int               @default(0)
+  memberships      WorkspaceMember[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+enum WorkspaceRole {
+  OWNER
+}
+
+/// Who can open an event. Sharing later only adds rows with new roles.
+model WorkspaceMember {
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(OWNER)
+  createdAt   DateTime      @default(now())
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+}
+
 /// Every table, guest and group belongs to exactly one workspace.
-/// The private workspace has the fixed id "private"; demo workspaces are created per visitor.
+/// An account's event is a workspace with members; demo workspaces are created per visitor.
 model Workspace {
-  id        String   @id @default(cuid())
+  id        String            @id @default(cuid())
   name      String
-  isDemo    Boolean  @default(false)
+  isDemo    Boolean           @default(false)
+  eventDate DateTime?
+  members   WorkspaceMember[]
   tables    Table[]
   guests    Guest[]
   groups    Group[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
 
   @@index([isDemo, createdAt])
 }

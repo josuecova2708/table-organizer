@@ -15,9 +15,9 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getSession();
 
-    if (session.isLoggedIn && session.mode === 'demo' && session.workspaceId) {
+    if (session.demoWorkspaceId) {
       const existing = await prisma.workspace.findUnique({
-        where: { id: session.workspaceId },
+        where: { id: session.demoWorkspaceId },
         select: { isDemo: true },
       });
       if (existing?.isDemo) return NextResponse.json({ success: true, resumed: true });
@@ -39,9 +39,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    session.isLoggedIn = true;
-    session.workspaceId = result.workspaceId;
-    session.mode = 'demo';
+    session.demoWorkspaceId = result.workspaceId;
     await session.save();
 
     return NextResponse.json({ success: true, resumed: false });

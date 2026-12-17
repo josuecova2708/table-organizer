@@ -196,8 +196,8 @@ export default function PlannerPage() {
 
   // 4. Logout (or leave the demo)
   const handleLogout = async () => {
-    await fetch('/api/auth', { method: 'DELETE' });
-    router.push(mode === 'demo' ? '/' : '/login');
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/');
     router.refresh();
   };
 

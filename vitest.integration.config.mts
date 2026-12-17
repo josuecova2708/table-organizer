@@ -22,7 +22,6 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl,
       DIRECT_URL: testDatabaseUrl,
       SESSION_SECRET: 'integration-test-secret-at-least-32-characters',
-      AUTH_PASSWORD: 'integration-test-password',
       CRON_SECRET: 'integration-test-cron-secret',
       DEMO_MAX_PER_IP: '3',
       DEMO_MAX_ACTIVE: '4',

@@ -10,7 +10,7 @@ const { prisma } = await import('@/lib/prisma');
 const layoutRoute = await import('@/app/api/layout/route');
 const demoRoute = await import('@/app/api/demo/route');
 const resetRoute = await import('@/app/api/demo/reset/route');
-const authRoute = await import('@/app/api/auth/route');
+const signupRoute = await import('@/app/api/auth/signup/route');
 const cronRoute = await import('@/app/api/cron/cleanup-demos/route');
 
 const startDemo = (ip: string) => demoRoute.POST(request('/api/demo', { method: 'POST', ip }));
@@ -27,7 +27,7 @@ const hijackLayout = {
 
 beforeEach(async () => {
   resetVisitors();
-  await prisma.$executeRawUnsafe('TRUNCATE "Workspace", "RateLimitBucket" CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE "Workspace", "User", "RateLimitBucket" CASCADE');
 });
 
 afterAll(async () => {
@@ -82,19 +82,23 @@ describe('workspace isolation', () => {
     expect((await as('bob', getLayout)).body.guests).toHaveLength(0);
   });
 
-  it('the private workspace never sees demo data and cannot be reset', async () => {
+  it('an account without a demo cannot read or reset anyone’s demo', async () => {
     await as('alice', () => startDemo('192.0.2.1'));
 
     await as('owner', async () => {
-      const login = await authRoute.POST(
-        request('/api/auth', { method: 'POST', ip: '192.0.2.50', body: { password: 'integration-test-password' } })
+      const signup = await signupRoute.POST(
+        request('/api/auth/signup', {
+          method: 'POST',
+          ip: '192.0.2.50',
+          body: { email: 'owner@example.com', password: 'a-long-test-password' },
+        })
       );
-      expect(login.status).toBe(200);
+      expect(signup.status).toBe(201);
 
-      const layout = await getLayout();
-      expect(layout.body).toMatchObject({ mode: 'private', tables: [], guests: [], groups: [] });
-      expect((await json(await resetRoute.POST())).status).toBe(403);
+      expect((await getLayout()).status).toBe(401);
+      expect((await json(await resetRoute.POST())).status).toBe(401);
     });
+    expect((await as('alice', getLayout)).body.guests).toHaveLength(40);
   });
 });
 
