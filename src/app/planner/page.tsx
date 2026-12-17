@@ -4,13 +4,17 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   DndContext,
   DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
   MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
   pointerWithin,
   getClientRect,
+  type Modifier,
 } from '@dnd-kit/core';
+import { getEventCoordinates } from '@dnd-kit/utilities';
 import { TableData, GuestData, GroupData } from '@/types';
 import { Canvas } from '@/components/Canvas';
 import { LeftPanel } from '@/components/LeftPanel';
@@ -30,6 +34,7 @@ import { LogOut, Sparkles, Loader2, RotateCcw, Monitor, X } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useRouter } from 'next/navigation';
+import { GuestChip } from '@/components/GuestCard';
 
 /**
  * Chairs are positioned with an SVG transform on the droppable element itself.
@@ -38,6 +43,22 @@ import { useRouter } from 'next/navigation';
  * Measure droppables by their real on-screen rect instead.
  */
 const DND_MEASURING = { droppable: { measure: getClientRect } };
+
+/**
+ * Keep the drag preview to the right of the pointer instead of under it,
+ * so the chair being targeted (and its name preview) stays visible.
+ */
+const PREVIEW_OFFSET = { x: 44, y: -20 };
+const placePreviewBesidePointer: Modifier = ({ activatorEvent, activeNodeRect, transform }) => {
+  const pointer = activatorEvent && getEventCoordinates(activatorEvent);
+  if (!pointer || !activeNodeRect) return transform;
+  return {
+    ...transform,
+    x: transform.x + pointer.x - activeNodeRect.left + PREVIEW_OFFSET.x,
+    y: transform.y + pointer.y - activeNodeRect.top + PREVIEW_OFFSET.y,
+  };
+};
+const DRAG_OVERLAY_MODIFIERS = [placePreviewBesidePointer];
 
 export default function PlannerPage() {
   const router = useRouter();
@@ -83,6 +104,8 @@ export default function PlannerPage() {
     activationConstraint: { delay: 100, tolerance: 5 },
   });
   const sensors = useSensors(mouseSensor, touchSensor);
+  // The guest being dragged, shown in DragOverlay so the preview floats above both panels and the plan.
+  const [draggedGuest, setDraggedGuest] = useState<GuestData | null>(null);
 
   // A 401 means the session ended or the demo workspace was cleaned up.
   const handleUnauthorized = useCallback(
@@ -321,7 +344,13 @@ export default function PlannerPage() {
   };
 
   // --- Drag and Drop: Guest -> Chair ---
+  const handleDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current;
+    setDraggedGuest(data?.type === 'guest' ? (data.guest as GuestData) : null);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setDraggedGuest(null);
     const { active, over } = event;
     if (!over) return;
 
@@ -358,7 +387,9 @@ export default function PlannerPage() {
       sensors={sensors}
       collisionDetection={pointerWithin}
       measuring={DND_MEASURING}
+      onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onDragCancel={() => setDraggedGuest(null)}
     >
       <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-100">
         {/* Top Navbar */}
@@ -447,7 +478,6 @@ export default function PlannerPage() {
             onDuplicateTable={handleDuplicateTable}
             onDeleteTable={handleDeleteTable}
             onClickChair={handleClickChair}
-            onDropGuest={handleAssignGuestToSeat}
             zoom={zoom}
             snapping={snapping}
             hideControls={hideControls}
@@ -479,6 +509,9 @@ export default function PlannerPage() {
           onUnassignGuest={handleUnassignGuest}
         />
       </div>
+      <DragOverlay modifiers={DRAG_OVERLAY_MODIFIERS} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
+        {draggedGuest ? <GuestChip guest={draggedGuest} /> : null}
+      </DragOverlay>
     </DndContext>
   );
 }

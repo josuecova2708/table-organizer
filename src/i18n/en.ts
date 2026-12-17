@@ -114,6 +114,7 @@ export const en = {
   chair: {
     manage: (label: string) => `${label} — click to manage`,
     empty: (seat: number) => `Seat ${seat} — click to assign a guest`,
+    replace: 'Replace',
   },
   seatModal: {
     title: (table: string, seat: number) => `${table} — Seat ${seat}`,

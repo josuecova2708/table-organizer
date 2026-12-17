@@ -117,6 +117,7 @@ export const es: Dictionary = {
   chair: {
     manage: (label: string) => `${label} — clic para gestionar`,
     empty: (seat: number) => `Silla ${seat} — clic para asignar invitado`,
+    replace: 'Reemplazar',
   },
   seatModal: {
     title: (table: string, seat: number) => `${table} — Silla ${seat}`,

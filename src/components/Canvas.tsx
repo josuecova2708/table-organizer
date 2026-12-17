@@ -14,7 +14,6 @@ interface CanvasProps {
   onDuplicateTable: (table: TableData) => void;
   onDeleteTable: (tableId: string) => void;
   onClickChair: (tableId: string, seatIndex: number) => void;
-  onDropGuest?: (guestId: string, tableId: string, seatIndex: number) => void;
   zoom: number;
   snapping: boolean;
   hideControls: boolean;
@@ -29,7 +28,6 @@ export function Canvas({
   onDuplicateTable,
   onDeleteTable,
   onClickChair,
-  onDropGuest,
   zoom,
   snapping,
   hideControls,
@@ -139,7 +137,6 @@ export function Canvas({
                   onDuplicate={onDuplicateTable}
                   onDelete={onDeleteTable}
                   onClickChair={onClickChair}
-                  onDropGuest={onDropGuest}
                 />
               ) : (
                 <RectTable
@@ -151,7 +148,6 @@ export function Canvas({
                   onDuplicate={onDuplicateTable}
                   onDelete={onDeleteTable}
                   onClickChair={onClickChair}
-                  onDropGuest={onDropGuest}
                 />
               )}
             </div>

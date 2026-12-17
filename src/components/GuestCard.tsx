@@ -12,9 +12,26 @@ interface GuestCardProps {
   onQuickAssign?: (guest: GuestData) => void;
 }
 
+const FALLBACK_GROUP_COLOR = '#94A3B8';
+
+/** The floating preview that follows the pointer while a guest is dragged (rendered in DragOverlay). */
+export function GuestChip({ guest }: { guest: GuestData }) {
+  const groupColor = guest.group?.color || FALLBACK_GROUP_COLOR;
+  return (
+    <div
+      data-testid="guest-drag-preview"
+      className="inline-flex items-center gap-2 px-3 py-2 bg-white rounded-lg border-2 border-blue-500 shadow-2xl ring-4 ring-blue-200/60 text-sm font-semibold text-slate-800 cursor-grabbing select-none max-w-[240px]"
+    >
+      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: groupColor }} />
+      <span className="truncate tracking-tight">{guest.name}</span>
+    </div>
+  );
+}
+
 export function GuestCard({ guest, onDelete }: GuestCardProps) {
   const { t } = useI18n();
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  // The card itself never moves: DragOverlay renders the moving preview above every panel.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `guest-${guest.id}`,
     data: {
       type: 'guest',
@@ -23,32 +40,16 @@ export function GuestCard({ guest, onDelete }: GuestCardProps) {
   });
 
   const isAssigned = guest.tableId !== null;
-  const groupColor = guest.group?.color || '#94A3B8';
-
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-        zIndex: 999,
-      }
-    : undefined;
-
-  const handleNativeDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData('text/guest-id', guest.id);
-    e.dataTransfer.setData('text/plain', guest.id);
-    e.dataTransfer.effectAllowed = 'copyMove';
-  };
+  const groupColor = guest.group?.color || FALLBACK_GROUP_COLOR;
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      draggable
-      onDragStart={handleNativeDragStart}
       {...listeners}
       {...attributes}
       className={`group flex items-center justify-between px-3 py-2 bg-white rounded-lg border text-sm font-medium transition-all duration-150 cursor-grab active:cursor-grabbing select-none ${
         isDragging
-          ? 'opacity-80 shadow-2xl scale-105 border-blue-500 ring-2 ring-blue-400 ring-offset-1 z-50'
+          ? 'opacity-40 border-dashed border-blue-400 bg-blue-50/50'
           : isAssigned
           ? 'border-slate-200 bg-slate-50/70 text-slate-500 hover:border-slate-300'
           : 'border-slate-200 text-slate-800 hover:border-blue-400 hover:shadow-xs shadow-2xs'

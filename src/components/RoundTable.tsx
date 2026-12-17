@@ -15,7 +15,6 @@ interface RoundTableProps {
   onDuplicate: (table: TableData) => void;
   onDelete: (tableId: string) => void;
   onClickChair: (tableId: string, seatIndex: number) => void;
-  onDropGuest?: (guestId: string, tableId: string, seatIndex: number) => void;
 }
 
 export function RoundTable({
@@ -27,7 +26,6 @@ export function RoundTable({
   onDuplicate,
   onDelete,
   onClickChair,
-  onDropGuest,
 }: RoundTableProps) {
   const { t } = useI18n();
   // Proportional radius based on number of seats (+10% increased dimensions)
@@ -128,7 +126,6 @@ export function RoundTable({
             seatIndex={chair.index}
             guest={chair.guest}
             onClickChair={onClickChair}
-            onDropGuest={onDropGuest}
             x={chair.x}
             y={chair.y}
             radius={chairRadius}

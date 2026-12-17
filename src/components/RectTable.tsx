@@ -15,7 +15,6 @@ interface RectTableProps {
   onDuplicate: (table: TableData) => void;
   onDelete: (tableId: string) => void;
   onClickChair: (tableId: string, seatIndex: number) => void;
-  onDropGuest?: (guestId: string, tableId: string, seatIndex: number) => void;
 }
 
 export function RectTable({
@@ -27,7 +26,6 @@ export function RectTable({
   onDuplicate,
   onDelete,
   onClickChair,
-  onDropGuest,
 }: RectTableProps) {
   const { t } = useI18n();
   const seats = table.seats;
@@ -195,7 +193,6 @@ export function RectTable({
             seatIndex={chair.index}
             guest={chair.guest}
             onClickChair={onClickChair}
-            onDropGuest={onDropGuest}
             x={chair.x}
             y={chair.y}
             radius={chairRadius}

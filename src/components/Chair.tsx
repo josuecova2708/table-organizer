@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useDroppable } from '@dnd-kit/core';
+import React from 'react';
+import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { GuestData } from '@/types';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -10,7 +10,6 @@ interface ChairProps {
   seatIndex: number;
   guest?: GuestData | null;
   onClickChair: (tableId: string, seatIndex: number) => void;
-  onDropGuest?: (guestId: string, tableId: string, seatIndex: number) => void;
   x: number;
   y: number;
   radius?: number;
@@ -42,13 +41,12 @@ export function Chair({
   seatIndex,
   guest,
   onClickChair,
-  onDropGuest,
   x,
   y,
   radius = 25,
 }: ChairProps) {
   const { t } = useI18n();
-  const [isHtmlDragOver, setIsHtmlDragOver] = useState(false);
+  const { active } = useDndContext();
 
   const dropId = `chair-${tableId}-${seatIndex}`;
   const { isOver, setNodeRef } = useDroppable({
@@ -62,30 +60,21 @@ export function Chair({
 
   const isOccupied = Boolean(guest);
   const groupColor = guest?.group?.color || '#3B82F6';
-  const activeHover = isOver || isHtmlDragOver;
+  const draggedGuest =
+    active?.data.current?.type === 'guest' ? (active.data.current.guest as GuestData) : null;
+  const activeHover = isOver && draggedGuest !== null;
+  // While a guest is being dragged, outline the empty chairs it can be dropped on.
+  const isDropHint = draggedGuest !== null && !isOccupied && !activeHover;
+  // Hovering a chair previews the dragged guest in it ("Replace" if the seat is taken).
+  const preview = activeHover && draggedGuest?.id !== guest?.id ? draggedGuest : null;
 
-  // HTML5 native drag & drop handlers
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-    if (!isHtmlDragOver) setIsHtmlDragOver(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsHtmlDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsHtmlDragOver(false);
-    const guestId = e.dataTransfer.getData('text/guest-id') || e.dataTransfer.getData('text/plain');
-    if (guestId && onDropGuest) {
-      onDropGuest(guestId, tableId, seatIndex);
-    }
-  };
-
-  const nameLines = guest ? formatGuestNameLines(guest.name) : null;
+  const nameLines = preview
+    ? formatGuestNameLines(preview.name)
+    : guest
+    ? formatGuestNameLines(guest.name)
+    : null;
+  const showName = Boolean(nameLines);
+  const nameFill = preview ? 'fill-blue-900/70' : 'fill-slate-900';
 
   return (
     <g
@@ -94,52 +83,35 @@ export function Chair({
       }}
       transform={`translate(${x}, ${y})`}
       className="cursor-pointer group select-none transition-transform duration-150 hover:scale-115"
+      data-drop-preview={preview ? preview.name : undefined}
       onClick={(e) => {
         e.stopPropagation();
         onClickChair(tableId, seatIndex);
       }}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
     >
       {/* Outer Chair Circle */}
       <circle
-        r={radius}
-        fill={
-          activeHover
-            ? '#93C5FD'
-            : isOccupied
-            ? '#FFFFFF'
-            : '#F8FAFC'
-        }
-        stroke={
-          activeHover
-            ? '#2563EB'
-            : isOccupied
-            ? groupColor
-            : '#CBD5E1'
-        }
-        strokeWidth={isOccupied || activeHover ? 2.8 : 1.8}
-        className="transition-colors duration-150 shadow-xs"
+        r={activeHover ? radius + 3 : radius}
+        fill={activeHover ? '#DBEAFE' : isOccupied ? '#FFFFFF' : isDropHint ? '#EFF6FF' : '#F8FAFC'}
+        stroke={activeHover ? '#2563EB' : isOccupied ? groupColor : isDropHint ? '#60A5FA' : '#CBD5E1'}
+        strokeWidth={isOccupied || activeHover ? 2.8 : isDropHint ? 2 : 1.8}
+        strokeDasharray={isDropHint ? '4 3' : undefined}
+        className="transition-all duration-150 shadow-xs"
       />
 
-      {/* Seat Number or Guest Indicator */}
-      {!guest ? (
+      {/* Seat Number, Guest name, or the dragged guest's preview */}
+      {!showName ? (
         <text
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-[12px] font-bold fill-slate-400 pointer-events-none"
+          className={`text-[12px] font-bold pointer-events-none ${isDropHint ? 'fill-blue-400' : 'fill-slate-400'}`}
         >
           {seatIndex + 1}
         </text>
       ) : (
         <>
           {/* Subtle Group Pill Background inside Chair */}
-          <circle
-            r={radius - 2}
-            fill={groupColor}
-            fillOpacity={0.12}
-          />
+          {!preview && <circle r={radius - 2} fill={groupColor} fillOpacity={0.12} />}
 
           {/* Render 1 or 2 lines for the Guest Name with increased typography */}
           {nameLines?.line2 ? (
@@ -149,7 +121,7 @@ export function Chair({
                 y="-5.5"
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="text-[10px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
+                className={`text-[10px] font-extrabold ${nameFill} pointer-events-none uppercase tracking-tight`}
               >
                 {nameLines.line1}
               </text>
@@ -158,7 +130,7 @@ export function Chair({
                 y="5.5"
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="text-[9.5px] font-bold fill-slate-800 pointer-events-none uppercase tracking-tight"
+                className={`text-[9.5px] font-bold ${nameFill} pointer-events-none uppercase tracking-tight`}
               >
                 {nameLines.line2}
               </text>
@@ -168,12 +140,22 @@ export function Chair({
               y="0"
               textAnchor="middle"
               dominantBaseline="central"
-              className="text-[11px] font-extrabold fill-slate-900 pointer-events-none uppercase tracking-tight"
+              className={`text-[11px] font-extrabold ${nameFill} pointer-events-none uppercase tracking-tight`}
             >
               {nameLines?.line1}
             </text>
           )}
         </>
+      )}
+
+      {/* Dropping here would move the current occupant back to the list */}
+      {preview && isOccupied && (
+        <g transform={`translate(0, ${radius + 12})`} className="pointer-events-none">
+          <rect x={-36} y={-8} width={72} height={16} rx={8} fill="#F43F5E" />
+          <text textAnchor="middle" dominantBaseline="central" className="text-[9px] font-bold fill-white uppercase">
+            {t.chair.replace}
+          </text>
+        </g>
       )}
 
       {/* Full Name Tooltip on hover */}
